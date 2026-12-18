@@ -95,6 +95,8 @@ webhook `1577301804142563369`). O 👍 (ou ❤️ para multipla) do admin funcio
 igual ao canal do PeixeEsperto: planilha no Bet-Analytix, manda a DM de
 confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
 
+- As apostas entram no tipster **Selenty** do Bet-Analytix
+  (`DISCORD_SELENTY_TIPSTER_NAME` para mudar).
 - Vale para qualquer sinal do canal, inclusive `FORA DOS FILTROS`, `ENCERRADA`,
   `RETIRADA` e sem referencia; a DM avisa o status, EV negativo, jogo iniciado etc.
 - Stake em % de uma banca fixa de R$10.000 (`DISCORD_STAKE_BANKROLL`; use

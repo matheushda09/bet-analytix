@@ -341,7 +341,7 @@ class SelentySettingsTests(unittest.TestCase):
         settings = self._load()
         self.assertEqual(settings.selenty_channel_id, DEFAULT_SELENTY_CHANNEL_ID)
         self.assertEqual(settings.selenty_webhook_ids, (DEFAULT_SELENTY_WEBHOOK_ID,))
-        self.assertIsNone(settings.selenty_tipster_name)
+        self.assertEqual(settings.selenty_tipster_name, "Selenty")
 
     def test_fixed_bankroll_defaults_to_ten_thousand(self) -> None:
         self.assertEqual(self._load().stake_bankroll, 10000.0)
@@ -496,7 +496,7 @@ class SelentyReactionFlowTests(unittest.TestCase):
             job = store.get_job_by_message(self.SELENTY_GUILD, DEFAULT_SELENTY_CHANNEL_ID, 999)
             self.assertIsNotNone(job)
             payload = json.loads(job["payload_json"])
-            self.assertEqual(payload["tipster"], "PeixeEsperto")
+            self.assertEqual(payload["tipster"], "Selenty")
             self.assertEqual(payload["bookmaker"], "Bet25")
             self.assertEqual(payload["sport"], "Basquete")
             self.assertEqual(payload["odd"], 1.359)

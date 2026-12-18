@@ -54,7 +54,7 @@ THESPORTSDB_API_KEY=123
 # DISCORD_SELENTY_CHANNEL_ID=1535375051170513049   # "off" desliga
 # DISCORD_SELENTY_WEBHOOK_IDS=1577301804142563369  # "*" aceita qualquer autor
 # DISCORD_SELENTY_GUILD_ID=                        # vazio = qualquer servidor
-# DISCORD_SELENTY_TIPSTER_NAME=                    # vazio = mesmo tipster do PeixeEsperto
+# DISCORD_SELENTY_TIPSTER_NAME=Selenty             # tipster no Bet-Analytix para esse canal
 # DISCORD_SELENTY_FALLBACK_STAKE_PERCENT=0.5       # % da banca sem stake sugerida
 # DISCORD_SELENTY_MAX_KELLY_PERCENT=1              # teto do ¼ Kelly calculado pelo bot
 # DISCORD_STAKE_BANKROLL=10000                     # banca fixa p/ stakes em %; "atual" = capital do Bet-Analytix

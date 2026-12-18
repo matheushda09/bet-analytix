@@ -51,8 +51,8 @@ class DiscordReactionSettings:
     selenty_guild_id: int | None = None
     # Autores aceitos (ID do webhook). Vazio = qualquer autor do canal.
     selenty_webhook_ids: tuple[int, ...] = ()
-    # Tipster no Bet-Analytix. None = o mesmo tipster do canal PeixeEsperto.
-    selenty_tipster_name: str | None = None
+    # Tipster no Bet-Analytix para os sinais desse canal.
+    selenty_tipster_name: str | None = "Selenty"
     # Stake quando o sinal nao traz "Stake sugerida" (% da banca).
     selenty_fallback_stake_percent: float = 0.5
     # Teto do ¼ Kelly calculado pelo bot quando o sinal nao sugere stake.
@@ -68,6 +68,7 @@ class DiscordReactionSettings:
 # Canal e webhook dos sinais SelentyAPP, ativos por padrao em todos os perfis.
 DEFAULT_SELENTY_CHANNEL_ID = 1535375051170513049
 DEFAULT_SELENTY_WEBHOOK_ID = 1577301804142563369
+DEFAULT_SELENTY_TIPSTER_NAME = "Selenty"
 # Banca fixa padrao para stakes em % da banca.
 DEFAULT_STAKE_BANKROLL = 10000.0
 # Casas com banca propria (o resto usa DEFAULT_STAKE_BANKROLL).
@@ -114,7 +115,7 @@ def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReac
         selenty_channel_id=_get_switchable_id("DISCORD_SELENTY_CHANNEL_ID", DEFAULT_SELENTY_CHANNEL_ID),
         selenty_guild_id=_get_optional_int("DISCORD_SELENTY_GUILD_ID"),
         selenty_webhook_ids=_get_id_list("DISCORD_SELENTY_WEBHOOK_IDS", (DEFAULT_SELENTY_WEBHOOK_ID,)),
-        selenty_tipster_name=_get_optional_str("DISCORD_SELENTY_TIPSTER_NAME"),
+        selenty_tipster_name=_get_str("DISCORD_SELENTY_TIPSTER_NAME", DEFAULT_SELENTY_TIPSTER_NAME),
         selenty_fallback_stake_percent=_get_float("DISCORD_SELENTY_FALLBACK_STAKE_PERCENT", 0.5),
         selenty_max_kelly_percent=_get_float("DISCORD_SELENTY_MAX_KELLY_PERCENT", 1.0),
         stake_bankroll=_get_stake_bankroll("DISCORD_STAKE_BANKROLL", DEFAULT_STAKE_BANKROLL),
