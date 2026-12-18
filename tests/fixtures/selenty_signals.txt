@@ -1,0 +1,975 @@
+Duelbits · Pesquisa direta
+ATUALIZADO · ⚽ Energie Cottbus x Holstein Kiel
+🎯 under 9.5
+Total corners
+👥 Perfis: Pesquisa direta · Pesquisa ampliada · Exploratório
+💰 Odd
+2,49
+⚖️ Odd justa
+2,41
+📈 EV estimado
++3,4% (era +5,2%)
+🏦 Stake sugerida (¼ Kelly)
+0,6% da banca
+EV estimado +3,4% ÷ (2,49 − 1) ÷ 4
+🔎 Odd justa por referência
+✅ Pinnacle 2,41 · direta · multiplicativo · há 3 min
+▫️ ON Sharp: evento não casado
+⚖️ Justa usada: 2,41 — Pinnacle direta (1ª na ordem)
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 14:30 BRT · Δt <1s
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+🏀 KK Borac Banja Luka x Drina Zvornik
+🎯 KK Borac Banja Luka
+Vencedor (incl. prorrogação)
+💰 Odd
+bruta 1,43
+líquida 1,359 (comissão 5%)
+⚖️ Odd justa
+1,27
+📈 EV líquido
++6,8%
+bruto +12,4%
+🏦 Stake sugerida (¼ Kelly)
+4,7% da banca
+EV estimado +6,8% ÷ (odd líquida 1,359 − 1) ÷ 4
+🔎 Odd justa por referência
+▫️ Pinnacle: evento não casado
+✅ ON Sharp 1,27 · direta · margem fixa · há 4 min
+⚖️ Justa usada: 1,27 — ON Sharp direta (Pinnacle sem preço válido para esta linha)
+🟡 ON Sharp +1 · Grau B · Direta
+⏰ 18/12 13:00 BRT · Δt 53s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+99play · Pesquisa direta
+[ENCERRADA · 🏀 EC Uniao Corinthians x São José Campos](https://sports.multiplas.dev/sports/event/18712878)
+🎯 Menos de 154,5
+Total (incluindo Prorrogação)
+💰 Odd
+2,20
+⚖️ Odd justa
+—
+📈 EV estimado
+—
+⚪ sem referência · Grau — · Sem preço L6
+⏰ 19:30 BRT (iniciado)
+=====
+SelentyAPP — 6:37 PM
+Duelbits · Exploratório
+⚽ Atletico Madrid B x CF Algeciras
+🎯 0
+Atletico Madrid B exact goals
+🧪 Exploratório — referência antiga: informação da Pinnacle com 6 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+4,75
+⚖️ Odd justa
+4,45
+📈 EV estimado
++6,6%
+🔎 Odd justa por referência
+✅ Pinnacle 4,45 · direta · multiplicativo · há 6 min
+▫️ ON Sharp: lida, sem contrato equivalente
+⚖️ Justa usada: 4,45 — Pinnacle direta (1ª na ordem)
+🔴 Pinnacle · Grau D · Direta
+⏰ 18/12 15:00 BRT · Δt <1s
+=====
+Duelbits · Pesquisa ampliada
+⚽ Atletico Madrid B x CF Algeciras
+🎯 under 2.5 & yes
+Total & both teams to score
+🧩 under 2.5 & yes | under 2.5; under 2.5 & yes | yes
+💰 Odd
+7,20
+⚖️ Odd justa
+6,32
+📈 EV estimado
++13,9%
+🏦 Stake sugerida (¼ Kelly)
+0,6% da banca
+EV estimado +13,9% ÷ (7,20 − 1) ÷ 4
+🟠 Pinnacle · Grau C · Direta
+⏰ 18/12 15:00 BRT · Δt <1s
+=====
+Duelbits · Pesquisa direta
+FORA DOS FILTROS · ⚽ West Bromwich Albion x Sheffield United
+🎯 West Bromwich (-1.5)
+Corner handicap
+💰 Odd
+1,80 (era 1,90)
+⚖️ Odd justa
+1,81
+📈 EV estimado
+-0,5%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 17:00 BRT · Δt 12s
+=====
+99play · Exploratório
+[⚽ Manchester City x Hull](https://sports.multiplas.dev/sports/event/17666712)
+🎯 0
+Manchester City nº exato de gols
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+13,00
+⚖️ Odd justa
+12,69
+📈 EV estimado
++2,4%
+🔎 Odd justa por referência
+✅ Pinnacle 12,69 · direta · multiplicativo · há 2 min
+▫️ ON Sharp: lida, sem contrato equivalente
+⚖️ Justa usada: 12,69 — Pinnacle direta (1ª na ordem)
+🔴 Pinnacle · Grau D · Direta
+⏰ 19/12 12:00 BRT · Δt 5s
+=====
+CopaWin · Exploratório
+[RETIRADA · ⚽ AFC Fylde x Southend](https://wncopa.com/match/7469304)
+🎯 over 11 (3-way, exactly 11 loses)
+Total de Escanteios
+🧪 Exploratório — referência antiga: informação da Pinnacle com 2h17; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+2,98
+⚖️ Odd justa
+2,87
+📈 EV estimado
++3,8%
+🟡 Pinnacle · Grau B · Derivada L2
+⏰ 18/12 16:45 BRT · Δt 2s · ⚠️ retirada
+=====
+SelentyAPP — 6:49 PM
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ RB Leipzig x Borussia Dortmund
+🎯 RB Leipzig -1
+Handicap asiático
+🧪 Exploratório — devolução sem regra conhecida: sinal indicativo, sem EV monetário
+💰 Odd
+bruta 3,05 (era 3,10)
+líquida 2,897 (comissão 5%)
+⚖️ Odd justa
+2,88
+📈 Sinal indicativo
+odd líquida×p−1 +0,5%
+sem EV monetário
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 19/12 14:30 BRT · Δt 57s
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Shanxi Loongs x Jilin Northeast Tigers
+🎯 Shanxi Loongs -13,5
+Handicap (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 13 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+bruta 2,32
+líquida 2,204 (comissão 5%)
+⚖️ Odd justa
+2,34
+📈 EV líquido
+-6,0%
+bruto -1,0%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 08:35 BRT · Δt 61s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 GKS Tychy x AZS Politechnika Opolska
+🎯 AZS Politechnika Opolska
+Vencedor (incl. prorrogação)
+💰 Odd
+bruta 3,15 (era 2,84)
+líquida 2,993 (comissão 5%)
+⚖️ Odd justa
+3,11
+📈 EV líquido
+-3,8%
+bruto +1,3%
+🟡 ON Sharp +1 · Grau B · Direta
+⏰ 18/12 14:00 BRT · Δt 11s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+99play · Pesquisa direta
+[🏒 Edmonton Oilers x Dallas Stars](https://sports.multiplas.dev/sports/event/18433076)
+🎯 Roope Hintz — 2+
+Chutes a Gol (incluindo Prorrogação)
+👥 Perfis: Pesquisa direta · Pesquisa ampliada · Exploratório
+💰 Odd
+1,95
+⚖️ Odd justa
+1,89
+📈 EV estimado
++3,1%
+🏦 Stake sugerida (¼ Kelly)
+0,8% da banca
+EV estimado +3,1% ÷ (1,95 − 1) ÷ 4
+🔎 Odd justa por referência
+✅ Pinnacle 1,89 · direta · multiplicativo · há 2 min
+▫️ ON Sharp: lida, sem contrato equivalente
+⚖️ Justa usada: 1,89 — Pinnacle direta (1ª na ordem)
+🟡 Pinnacle · Grau B · Direta
+⏰ 22:00 BRT · Δt 2s · ⚠️ +1 no mesmo evento
+=====
+Stake.com · Exploratório
+⚽ Barcelona x Real Sociedad San Sebastian
+🎯 0-2
+Real Sociedad Corner Range
+🧪 Exploratório — referência antiga: informação da Pinnacle com 13 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+2,41
+⚖️ Odd justa
+2,37
+📈 EV estimado
++1,8%
+🔎 Odd justa por referência
+✅ Pinnacle 2,37 · direta · multiplicativo · há 13 min
+▫️ ON Sharp: lida, sem contrato equivalente
+⚖️ Justa usada: 2,37 — Pinnacle direta (1ª na ordem)
+🟡 Pinnacle · Grau B · Direta
+⏰ 19/12 17:00 BRT · Δt 2s
+=====
+SelentyAPP — 6:57 PM
+CopaWin · Exploratório
+[FORA DOS FILTROS · ⚽ Helmond x Jong AZ](https://wncopa.com/match/7486941)
+🎯 no
+Ambas as Equipes Marcam
+🧪 Exploratório — referência antiga: informação da Pinnacle com 17 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+3,25 (era 3,50)
+⚖️ Odd justa
+3,42
+📈 EV estimado
+-5,1%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:00 BRT · Δt 2s
+=====
+99play · Exploratório
+[ENCERRADA · 🏀 Philadelphia 76ers x Dallas Mavericks](https://sports.multiplas.dev/sports/event/18349077)
+🎯 Mais de 55,5
+Primeiro quarto - total
+💰 Odd
+1,69
+⚖️ Odd justa
+—
+📈 EV estimado
+—
+⚪ sem referência · Grau — · Sem preço L6
+⏰ 21:00 BRT (iniciado)
+=====
+99play · Superodds e promoções
+[FORA DOS FILTROS · 🏀 Philadelphia 76ers x Dallas Mavericks](https://sports.multiplas.dev/sports/event/18349077)
+🎯 Philadelphia 76ers
+Vencedor (incluindo Prorrogação)
+💰 Odd
+1,50
+sem turbo: 1,27
+⚖️ Odd justa
+1,36
+📈 EV estimado
++10,0%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 21:00 BRT · Δt 5min
+=====
+SelentyAPP — 7:05 PM
+99play · Superodds e promoções
+[FORA DOS FILTROS · ⚽ Deportivo Madryun vs. Colon Santa Fé](https://sports.multiplas.dev/sports/event/18709381)
+🎯 Total e ambas equipes marcam: Mais de 2,5 e sim
+🧩 Total e ambas equipes marcam | Mais de 2,5 e sim
+💰 Odd
+4,33 (era 4,70)
+sem turbo: 3,80
+⚖️ Odd justa
+4,66
+📈 EV estimado
+—
+🟠 Pinnacle · Grau C · Conjunta J4
+⏰ 19/12 17:30 BRT · Δt 24min
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Caledonia Gladiators x Surrey 89ers
+🎯 Mais de 171,5
+Total de pontos (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min
+💰 Odd
+bruta 2,26
+líquida 2,147 (comissão 5%)
+⚖️ Odd justa
+2,23
+📈 EV líquido
+-3,6%
+bruto +1,5%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:30 BRT · Δt 65s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada) · +1 no mesmo evento
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Caledonia Gladiators x Surrey 89ers
+🎯 Mais de 170,5
+Total de pontos (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min
+💰 Odd
+bruta 2,10
+líquida 1,995 (comissão 5%)
+⚖️ Odd justa
+2,11
+📈 EV líquido
+-5,5%
+bruto -0,5%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:30 BRT · Δt 65s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+99play · Pesquisa direta
+[ENCERRADA · 🏀 Flamengo RJ x CA Paulistano SP](https://sports.multiplas.dev/sports/event/18689866)
+🎯 Menos de 79,5
+1º tempo - total
+💰 Odd
+1,80
+⚖️ Odd justa
+1,85
+📈 EV estimado
+-2,7%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 20:00 BRT (iniciado) · Δt 47s
+=====
+99play · Pesquisa direta
+[ENCERRADA · 🏀 Flamengo RJ x CA Paulistano SP](https://sports.multiplas.dev/sports/event/18689866)
+🎯 Menos de 78,5
+1º tempo - total
+💰 Odd
+1,95
+⚖️ Odd justa
+2,01
+📈 EV estimado
+-2,8%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 20:00 BRT (iniciado) · Δt 47s
+=====
+SelentyAPP — 7:20 PM
+Bet25 (bet25.com, Zero Margin) · Exploratório
+ENCERRADA · 🏒 North Bay Battalion x Guelph Storm
+🎯 North Bay Battalion
+Vencedor (incl. prorrogação e pênaltis)
+💰 Odd
+bruta 2,32
+líquida 2,204 (comissão 5%)
+⚖️ Odd justa
+2,19
+📈 EV líquido
++0,5%
+bruto +5,8%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 66s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ Stade Bordelais x FC Lorient
+🎯 Stade Bordelais +2
+Handicap asiático
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0); devolução sem regra conhecida: sinal indicativo, sem EV monetário; livro de referência com margem alta: EV some no de-vig alternativo
+💰 Odd
+bruta 2,42
+líquida 2,299 (comissão 5%)
+⚖️ Odd justa
+2,28
+📈 Sinal indicativo
+odd líquida×p−1 +0,8%
+sem EV monetário
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:45 BRT · Δt 16s · ⚠️ +1 no mesmo evento
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ Stade Bordelais x FC Lorient
+🎯 Menos de 3
+Total de gols
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0); devolução sem regra conhecida: sinal indicativo, sem EV monetário; livro de referência com margem alta: EV some no de-vig alternativo
+💰 Odd
+bruta 2,48 (era 2,42)
+líquida 2,356 (comissão 5%)
+⚖️ Odd justa
+2,27
+📈 Sinal indicativo
+odd líquida×p−1 +3,8%
+sem EV monetário
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:45 BRT · Δt 3s · ⚠️ mesma aposta em +1 casa(s)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Basket Brno x BK Lokomotiva Plzen
+🎯 Mais de 171,5
+Total de pontos (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min
+💰 Odd
+bruta 2,26
+líquida 2,147 (comissão 5%)
+⚖️ Odd justa
+2,23
+📈 EV líquido
+-3,6%
+bruto +1,5%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 12:30 BRT · Δt 62s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ Bình Minh Sai Gon FC x PVF-Cong An Nhan Dan FC
+🎯 PVF-Cong An Nhan Dan FC
+Resultado (1X2)
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+bruta 2,04 (era 2,02)
+líquida 1,938 (comissão 5%)
+⚖️ Odd justa
+1,92
+📈 EV líquido
++0,7%
+bruto +6,0%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 07:00 BRT · Δt 58s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada) · +1 no mesmo evento
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+ENCERRADA · 🏀 EC Uniao Corinthians x Sao Jose dos Campos
+🎯 Sao Jose dos Campos +9,5
+Handicap (incl. prorrogação)
+💰 Odd
+bruta 1,92
+líquida 1,824 (comissão 5%)
+⚖️ Odd justa
+1,76
+📈 EV líquido
++3,3%
+bruto +8,8%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 19:30 BRT (iniciado) · Δt 65s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada) · +1 no mesmo evento
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ Bình Minh Sai Gon FC x PVF-Cong An Nhan Dan FC
+🎯 Menos de 2,5
+Total de gols
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+bruta 1,85 (era 1,89)
+líquida 1,758 (comissão 5%)
+⚖️ Odd justa
+1,73
+📈 EV líquido
++1,3%
+bruto +6,7%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 07:00 BRT · Δt 59s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+ENCERRADA · 🏀 EC Uniao Corinthians x Sao Jose dos Campos
+🎯 Sao Jose dos Campos +8,5
+Handicap (incl. prorrogação)
+💰 Odd
+bruta 2,10
+líquida 1,995 (comissão 5%)
+⚖️ Odd justa
+1,88
+📈 EV líquido
++6,1%
+bruto +11,7%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 19:30 BRT (iniciado) · Δt 65s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+99play · Pesquisa ampliada
+[⚽ West Brom x Sheffield Utd](https://sports.multiplas.dev/sports/event/17666736)
+🎯 Menos de 3,5
+1º tempo - total de escanteios
+👥 Perfis: Pesquisa ampliada · Exploratório
+💰 Odd
+3,10
+⚖️ Odd justa
+2,84
+📈 EV estimado
++9,0%
+🏦 Stake sugerida (¼ Kelly)
+1,1% da banca
+EV estimado +9,0% ÷ (3,10 − 1) ÷ 4
+🔎 Odd justa por referência
+✅ Pinnacle calculada 2,84 · L2 identificada pela escada · célula validada
+⚖️ Justa usada: 2,84 — Pinnacle calculada (célula validada) (sem direta válida)
+🟡 Pinnacle · Grau B · Derivada L2
+⏰ 18/12 17:00 BRT · Δt 4s
+=====
+99play · Superodds e promoções
+[FORA DOS FILTROS · ⚽ West Brom vs. Sheffield Utd](https://sports.multiplas.dev/sports/event/17666736)
+🎯 Total de escanteios: Menos de 9,5
+🧩 Total de escanteios | Menos de 9,5
+💰 Odd
+2,25
+sem turbo: 2,10
+⚖️ Odd justa
+2,21
+📈 EV estimado
++1,9%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 17:00 BRT · Δt 17min
+=====
+SelentyAPP — 7:27 PM
+CopaWin · Pesquisa direta
+[ATUALIZADO · ⚽ Stade Bordelais x Lorient](https://wncopa.com/match/7433287)
+🎯 under 2.5
+Mais/Menos Gols
+👥 Perfis: Pesquisa direta · Pesquisa ampliada · Exploratório
+💰 Odd
+3,10
+⚖️ Odd justa
+2,91
+📈 EV estimado
++6,4% (era +13,4%)
+🏦 Stake sugerida (¼ Kelly)
+0,8% da banca
+EV estimado +6,4% ÷ (3,10 − 1) ÷ 4
+🔎 Odd justa por referência
+✅ Pinnacle 2,91 · direta · potência · há 15 min
+▫️ ON Sharp: evento não casado
+⚖️ Justa usada: 2,91 — Pinnacle direta (1ª na ordem)
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:45 BRT · Δt 3s · ⚠️ +2 no mesmo evento
+=====
+CopaWin · Pesquisa direta
+[FORA DOS FILTROS · ⚽ Stade Bordelais x Lorient](https://wncopa.com/match/7433287)
+🎯 Stade Bordelais ou Empate
+Chance Dupla (1º Tempo)
+💰 Odd
+2,75 (era 3,25)
+⚖️ Odd justa
+2,96
+📈 EV estimado
+-7,1%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:45 BRT · Δt 3s · ⚠️ +2 no mesmo evento
+=====
+CopaWin · Exploratório
+[FORA DOS FILTROS · ⚽ Stade Bordelais x Lorient](https://wncopa.com/match/7433287)
+🎯 home 0.5
+Handicap Asiático
+🧪 Exploratório — referência antiga: informação da Pinnacle com 15 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+5,31
+⚖️ Odd justa
+5,24
+📈 EV estimado
++1,3%
+🔴 Pinnacle · Grau D · Derivada L2
+⏰ 18/12 16:45 BRT · Δt 3s
+=====
+Duelbits · Pesquisa ampliada
+ATUALIZADO · ⚽ Altamura Societa Sportiva x US Salernitana
+🎯 under 2.5 & yes
+Total & both teams to score
+🧩 under 2.5 & yes | under 2.5; under 2.5 & yes | yes
+💰 Odd
+6,40
+⚖️ Odd justa
+6,15
+📈 EV estimado
++4,1% (era +11,3%)
+🏦 Stake sugerida (¼ Kelly)
+0,2% da banca
+EV estimado +4,1% ÷ (6,40 − 1) ÷ 4
+🟠 Pinnacle · Grau C · Direta
+⏰ 18/12 16:30 BRT · Δt <1s
+=====
+99play · Exploratório
+[ENCERRADA · 🏀 Philadelphia 76ers x Dallas Mavericks](https://sports.multiplas.dev/sports/event/18349077)
+🎯 Mais de 57,5
+Primeiro quarto - total
+💰 Odd
+1,91
+⚖️ Odd justa
+1,90
+📈 EV estimado
++0,5%
+🟡 Pinnacle · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 2s
+=====
+99play · Exploratório
+[ENCERRADA · 🏀 Philadelphia 76ers x Dallas Mavericks](https://sports.multiplas.dev/sports/event/18349077)
+🎯 Mais de 30,5
+Primeiro quarto - Philadelphia 76ers total
+💰 Odd
+2,05
+⚖️ Odd justa
+2,06
+📈 EV estimado
+-0,4%
+🟡 Pinnacle · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 2s
+=====
+99play · Exploratório
+[FORA DOS FILTROS · ⚽ US Bordelais x Lorient](https://sports.multiplas.dev/sports/event/18582119)
+🎯 Menos de 3
+Total de gols
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0); devolução sem regra conhecida: sinal indicativo, sem EV monetário
+💰 Odd
+2,20
+⚖️ Odd justa
+2,27
+📈 Sinal indicativo
+odd×p−1 -3,1%
+sem EV monetário
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:45 BRT · Δt 2s · ⚠️ mesma aposta em +1 casa(s)
+=====
+Stake.com · Pesquisa direta
+REATIVADA · ⚽ Woking FC x Eastleigh FC
+🎯 Draw
+1x2
+👥 Perfis: Pesquisa direta · Pesquisa ampliada · Exploratório
+💰 Odd
+3,40 (era 3,50)
+⚖️ Odd justa
+3,29
+📈 EV estimado
++3,4% (era +4,1%)
+🏦 Stake sugerida (¼ Kelly)
+0,3% da banca
+EV estimado +3,4% ÷ (3,40 − 1) ÷ 4
+🔎 Odd justa por referência
+✅ Pinnacle 3,29 · direta · potência · há 4 min
+▫️ ON Sharp 3,47 · direta · margem fixa · há 1 min
+⚖️ Justa usada: 3,29 — Pinnacle direta (1ª na ordem)
+⚠️ Pinnacle × ON Sharp divergem 1,6 p.p.
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 19/12 09:30 BRT · Δt 34s · ⚠️ mesma aposta em +1 casa(s)
+=====
+Stake.com · Pesquisa direta
+REATIVADA · ⚽ Woking FC x Eastleigh FC
+🎯 Draw
+1st Half - 1x2
+👥 Perfis: Pesquisa direta · Pesquisa ampliada · Exploratório
+💰 Odd
+2,21
+⚖️ Odd justa
+2,10
+📈 EV estimado
++5,3%
+🏦 Stake sugerida (¼ Kelly)
+1,1% da banca
+EV estimado +5,3% ÷ (2,21 − 1) ÷ 4
+🔎 Odd justa por referência
+✅ Pinnacle 2,10 · direta · multiplicativo · há 4 min
+▫️ ON Sharp 2,14 · direta · margem fixa · há 1 min
+⚖️ Justa usada: 2,10 — Pinnacle direta (1ª na ordem)
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 19/12 09:30 BRT · Δt 2s · ⚠️ +1 no mesmo evento
+=====
+SelentyAPP — 7:35 PM
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Poitiers Basket 86 x Basket Le Havre
+🎯 Poitiers Basket 86 -4,5
+Handicap (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min
+💰 Odd
+bruta 2,40
+líquida 2,28 (comissão 5%)
+⚖️ Odd justa
+2,37
+📈 EV líquido
+-3,7%
+bruto +1,3%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:00 BRT · Δt 20s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada) · +1 no mesmo evento
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Poitiers Basket 86 x Basket Le Havre
+🎯 Poitiers Basket 86 -3,5
+Handicap (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min
+💰 Odd
+bruta 2,20
+líquida 2,09 (comissão 5%)
+⚖️ Odd justa
+2,19
+📈 EV líquido
+-4,4%
+bruto +0,6%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:00 BRT · Δt 20s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · 🏀 Kaposvari KK x Phoenix-MT Fot
+🎯 Mais de 181,5
+Total de pontos (incl. prorrogação)
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min
+💰 Odd
+bruta 2,22
+líquida 2,109 (comissão 5%)
+⚖️ Odd justa
+2,20
+📈 EV líquido
+-4,0%
+bruto +1,1%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 14:00 BRT · Δt 20s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+99play · Pesquisa direta
+[ENCERRADA · 🏀 Indiana Pacers x Portland Trail Blazers](https://sports.multiplas.dev/sports/event/18349085)
+🎯 Ivica Zubac (IND) menos 13,5
+Pontos Mais de/Menos de (incluindo Prorrogação)
+💰 Odd
+1,91
+⚖️ Odd justa
+2,06
+📈 EV estimado
+-7,3%
+🟡 Pinnacle · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 2s
+=====
+99play · Exploratório
+[ENCERRADA · 🏒 Washington Capitals x Detroit Red Wings](https://sports.multiplas.dev/sports/event/18433074)
+🎯 Ryan Leonard (WSH) mais 0,5
+Assistências Mais de/Menos de (incluindo Prorrogação)
+💰 Odd
+2,35
+⚖️ Odd justa
+2,50
+📈 EV estimado
+-6,2%
+🟡 Pinnacle · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 2s · ⚠️ +1 no mesmo evento
+=====
+99play · Superodds e promoções
+[ENCERRADA · 🏒 Washington Capitals vs. Detroit Red Wings](https://sports.multiplas.dev/sports/event/18433074)
+🎯 Washington Capitals Total (Mais/Menos) (incluindo Prorrogação e Disputa de Pênaltis): Mais de 3,5
+🧩 Washington Capitals Total (Mais/Menos) (incluindo Prorrogação e Disputa de Pênaltis) | Mais de 3,5
+💰 Odd
+2,15
+sem turbo: 2,10
+⚖️ Odd justa
+2,04
+📈 EV estimado
++5,1%
+🟡 Pinnacle · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 5min
+=====
+SelentyAPP — 7:42 PM
+CopaWin · Pesquisa direta
+[FORA DOS FILTROS · ⚽ Stade Bordelais x Lorient](https://wncopa.com/match/7433287)
+🎯 under 3.5
+Mais/Menos Gols
+💰 Odd
+1,83
+⚖️ Odd justa
+1,85
+📈 EV estimado
+-1,0%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:45 BRT · Δt 3s · ⚠️ +1 no mesmo evento · mesma aposta em +1 casa(s)
+=====
+CopaWin · Exploratório
+[RETIRADA · ⚽ Altamura x Salernitana](https://wncopa.com/match/7464373)
+🎯 over 1.5
+Gols Mais/Menos 1º Tempo
+🧪 Exploratório — referência antiga: informação da Pinnacle com 29 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+3,25
+⚖️ Odd justa
+3,17
+📈 EV estimado
++2,5%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:30 BRT · Δt 2s · ⚠️ retirada · +1 no mesmo evento
+=====
+99play · Exploratório
+[FORA DOS FILTROS · ⚽ CA Pontarlier x Saint-Étienne](https://sports.multiplas.dev/sports/event/18582120)
+🎯 0
+Saint-Étienne nº exato de gols
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+6,67
+⚖️ Odd justa
+6,18
+📈 EV estimado
++7,9%
+🔴 Pinnacle · Grau D · Direta
+⏰ 18/12 17:00 BRT · Δt 3s · ⚠️ mesma aposta em +1 casa(s)
+=====
+SelentyAPP — 8:05 PM
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ Hapoel Karmiel FC x Maccabi Kiryat Ata-Bialik
+🎯 Empate
+Resultado (1X2)
+💰 Odd
+bruta 3,85 (era 4,20)
+líquida 3,658 (comissão 5%)
+⚖️ Odd justa
+3,79
+📈 EV líquido
+-3,6%
+bruto +1,5%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 08:00 BRT · Δt 3s · ⚠️ EV líquido no pior caso (forma de cobrança da comissão não confirmada)
+=====
+Bet25 (bet25.com, Zero Margin) · Exploratório
+FORA DOS FILTROS · ⚽ Sevilla FC x Racing Santander
+🎯 Racing Santander +0,25
+Handicap asiático
+🧪 Exploratório — devolução sem regra conhecida: sinal indicativo, sem EV monetário
+💰 Odd
+bruta 3,40 (era 3,45)
+líquida 3,23 (comissão 5%)
+⚖️ Odd justa
+3,21
+📈 Sinal indicativo
+odd líquida×p−1 +0,6%
+sem EV monetário
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 19/12 10:00 BRT · Δt 46s
+=====
+Stake.com · Exploratório
+FORA DOS FILTROS · ⚽ Eintracht Frankfurt x SC Freiburg
+🎯 Yes
+SC Freiburg Clean Sheet
+🧪 Exploratório — referência antiga: informação da Pinnacle com 6 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+10,00 (era 11,00)
+⚖️ Odd justa
+10,14
+📈 EV estimado
+-1,4%
+🔴 Pinnacle · Grau D · Direta
+⏰ 18/12 14:30 BRT · Δt 46s
+=====
+99play · Exploratório
+[FORA DOS FILTROS · 🏒 Edmonton Oilers x Dallas Stars](https://sports.multiplas.dev/sports/event/18433076)
+🎯 Edmonton Oilers
+Terceiro período - 1x2
+🧪 Exploratório — referência antiga: informação da Pinnacle com 13 min
+💰 Odd
+2,70 (era 2,75)
+⚖️ Odd justa
+2,71
+📈 EV estimado
+-0,4%
+🟡 Pinnacle · Grau B · Direta
+⏰ 22:00 BRT · Δt 2s
+=====
+99play · Exploratório
+[FORA DOS FILTROS · 🏒 Utah Mammoth x Carolina Hurricanes](https://sports.multiplas.dev/sports/event/18433082)
+🎯 Carolina Hurricanes (-2,5)
+Handicap (incluindo Prorrogação e Disputa de Pênaltis)
+🧪 Exploratório — EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+3,40
+⚖️ Odd justa
+3,36
+📈 EV estimado
++1,3%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 23:00 BRT · Δt 2s · ⚠️ +1 no mesmo evento
+=====
+99play · Superodds e promoções
+[ENCERRADA · 🏀 Philadelphia 76ers x Dallas Mavericks](https://sports.multiplas.dev/sports/event/18349077)
+🎯 Philadelphia 76ers
+Vencedor (incluindo Prorrogação)
+💰 Odd
+1,50
+sem turbo: 1,29
+⚖️ Odd justa
+1,37
+📈 EV estimado
++9,3%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 5min
+=====
+99play · Pesquisa direta
+[ENCERRADA · 🏒 Boston Bruins x St. Louis Blues](https://sports.multiplas.dev/sports/event/18433086)
+🎯 Connor McMichael (STL) mais 0,5
+Assistências Mais de/Menos de (incluindo Prorrogação)
+💰 Odd
+3,75
+⚖️ Odd justa
+3,37
+📈 EV estimado
++11,3%
+🟡 Pinnacle · Grau B · Direta
+⏰ 21:00 BRT (iniciado) · Δt 2s
+=====
+SelentyAPP — 8:13 PM
+CopaWin · Exploratório
+[⚽ Viktoria Koln x Mannheim](https://wncopa.com/match/7464421)
+🎯 Mannheim
+Vencer Sem Sofrer Gols
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+13,00
+⚖️ Odd justa
+11,90
+📈 EV estimado
++9,3%
+🔎 Odd justa por referência
+✅ Pinnacle 11,90 · direta · multiplicativo · há 14 min
+▫️ ON Sharp: lida, sem contrato equivalente
+⚖️ Justa usada: 11,90 — Pinnacle direta (1ª na ordem)
+🔴 Pinnacle · Grau D · Direta
+⏰ 18/12 15:00 BRT · Δt 3s
+=====
+CopaWin · Exploratório
+[⚽ Viktoria Koln x Mannheim](https://wncopa.com/match/7464421)
+🎯 under 0.5
+Total de Gols — Viktoria Koln
+🧪 Exploratório — referência antiga: informação da Pinnacle com 14 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+9,00
+⚖️ Odd justa
+8,54
+📈 EV estimado
++5,4%
+🔎 Odd justa por referência
+✅ Pinnacle 8,54 · direta · multiplicativo · há 14 min
+▫️ ON Sharp: lida, sem contrato equivalente
+⚖️ Justa usada: 8,54 — Pinnacle direta (1ª na ordem)
+🔴 Pinnacle · Grau D · Direta
+⏰ 18/12 15:00 BRT · Δt 3s · ⚠️ +1 no mesmo evento
+=====
+CopaWin · Exploratório
+[REATIVADA · ⚽ Monopoli x Picerno](https://wncopa.com/match/7468996)
+🎯 over 1.5
+Gols Mais/Menos 1º Tempo
+🧪 Exploratório — referência antiga: informação da Pinnacle com 8 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+3,25
+⚖️ Odd justa
+3,18
+📈 EV estimado
++2,1%
+🔎 Odd justa por referência
+✅ Pinnacle 3,18 · direta · multiplicativo · há 8 min
+▫️ ON Sharp: evento não casado
+⚖️ Justa usada: 3,18 — Pinnacle direta (1ª na ordem)
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 16:30 BRT · Δt 2s
+=====
+CopaWin · Exploratório
+[RETIRADA · ⚽ Viktoria Koln x Mannheim](https://wncopa.com/match/7464421)
+🎯 under 1.5
+Total de Gols — Viktoria Koln
+🧪 Exploratório — referência antiga: informação da Pinnacle com 29 min; EV sensível ao método de de-vig (no limite inferior ≤ 0)
+💰 Odd
+3,00
+⚖️ Odd justa
+2,94
+📈 EV estimado
++2,0%
+🟡 Pinnacle · Grau B · Direta
+⏰ 18/12 15:00 BRT · Δt 2s · ⚠️ retirada · +2 no mesmo evento
+=====
+99play · Pesquisa direta
+[FORA DOS FILTROS · ⚽ Hapoel Jerusalem FC x Hapoel Petah Tikva FC](https://sports.multiplas.dev/sports/event/18678732)
+🎯 Mais de 9,5
+Total de escanteios
+💰 Odd
+2,40
+⚖️ Odd justa
+2,25
+📈 EV estimado
++6,8%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 09:00 BRT · Δt 2s · ⚠️ +1 no mesmo evento
+=====
+99play · Pesquisa direta
+[FORA DOS FILTROS · ⚽ Hapoel Jerusalem FC x Hapoel Petah Tikva FC](https://sports.multiplas.dev/sports/event/18678732)
+🎯 Mais de 8,5
+Total de escanteios
+💰 Odd
+1,83
+⚖️ Odd justa
+1,79
+📈 EV estimado
++2,5%
+🟡 Pinnacle +1 · Grau B · Direta
+⏰ 18/12 09:00 BRT · Δt 2s

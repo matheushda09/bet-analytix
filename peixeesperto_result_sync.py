@@ -81,10 +81,13 @@ class PeixeEspertoResultSync:
         writer: BetAnalytixWriter,
         bookmaker_aliases: dict[str, str] | None = None,
         notifier: "UserbotTelegramNotifier | None" = None,
+        excluded_channel_ids: tuple[int, ...] = (),
     ) -> None:
         self._settings = settings
         self._store = store
         self._writer = writer
+        # Canais de outras fontes (ex.: SelentyAPP) nunca aparecem no PeixeEsperto.
+        self._excluded_channel_ids = tuple(excluded_channel_ids)
         self._bookmaker_equivalence = _build_bookmaker_equivalence(bookmaker_aliases or {})
         self._notifier = notifier
         self._lock = threading.Lock()
@@ -127,6 +130,7 @@ class PeixeEspertoResultSync:
         pending_jobs = self._store.get_pending_bets_for_result_sync(
             max_age_hours=self._settings.sync_max_age_hours,
             limit=1000,
+            exclude_channel_ids=getattr(self, "_excluded_channel_ids", ()),
         )
         if not pending_jobs:
             logger.debug("Nenhuma aposta pendente de sincronizacao com PeixeEsperto.")

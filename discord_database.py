@@ -610,13 +610,22 @@ class DiscordSignalStore:
         self,
         max_age_hours: int = 72,
         limit: int = 1000,
+        exclude_channel_ids: Sequence[int | str] = (),
     ) -> list[sqlite3.Row]:
-        """Retorna apostas ja enviadas ao Bet-Analytix que ainda nao foram sincronizadas com o PeixeEsperto."""
+        """Retorna apostas ja enviadas ao Bet-Analytix que ainda nao foram sincronizadas com o PeixeEsperto.
+
+        `exclude_channel_ids` tira canais de outras fontes (ex.: SelentyAPP),
+        cujas apostas nunca aparecem no site do PeixeEsperto.
+        """
 
         since_ts = int(time.time()) - max_age_hours * 3600
+        excluded = [str(channel_id) for channel_id in exclude_channel_ids if channel_id is not None]
+        channel_filter = ""
+        if excluded:
+            channel_filter = f"AND j.channel_id NOT IN ({', '.join('?' for _ in excluded)})"
         with self._connect() as connection:
             rows = connection.execute(
-                """
+                f"""
                 SELECT j.*
                 FROM discord_signal_jobs j
                 LEFT JOIN peixeesperto_sync_state s ON s.matched_source_bet_id = j.source_bet_id
@@ -624,10 +633,11 @@ class DiscordSignalStore:
                   AND j.bet_analytix_bet_id IS NOT NULL
                   AND j.created_at_ts >= ?
                   AND s.message_id IS NULL
+                  {channel_filter}
                 ORDER BY j.created_at_ts DESC
                 LIMIT ?
                 """,
-                (since_ts, limit),
+                (since_ts, *excluded, limit),
             ).fetchall()
         return list(rows)
 

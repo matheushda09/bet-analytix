@@ -33,6 +33,34 @@ COMPETITION_RETRY_SECONDS = float(os.getenv("COMPETITION_RETRY_SECONDS", "300"))
 # Esperas para o campeonato recem-criado aparecer na listagem da conta.
 COMPETITION_LOOKUP_DELAYS = (1.0, 2.0, 4.0)
 
+# Nomes equivalentes de esportes (ja normalizados: minusculas, sem acento e
+# sem espacos) -> grupo. Usado so quando o nome exato nao esta cadastrado.
+_SPORT_SYNONYM_GROUPS: dict[str, tuple[str, ...]] = {
+    "hockey": ("hoqueinogelo", "hoqueidegelo", "hoquei", "hockey", "icehockey", "hockeynogelo", "nhl"),
+    "fieldhockey": ("hoqueinagrama", "fieldhockey"),
+    "tennis": ("tenis", "tennis"),
+    "basketball": ("basquete", "basquetebol", "basketball", "basket", "nba"),
+    "volleyball": ("volei", "voleibol", "volleyball"),
+    "handball": ("handebol", "handball", "andebol"),
+    "baseball": ("beisebol", "baseball", "mlb"),
+    "americanfootball": ("futebolamericano", "americanfootball", "nfl"),
+    "tabletennis": ("tenisdemesa", "tabletennis", "pingpong"),
+    "esports": ("esports", "esport", "esporteseletronicos", "egames"),
+    "mma": ("mma", "ufc", "artesmarciaismistas"),
+    "boxing": ("boxe", "boxing"),
+    "rugby": ("rugby", "rugbi", "rugbyunion", "rugbyleague"),
+    "cricket": ("criquete", "cricket"),
+    "golf": ("golfe", "golf"),
+    "snooker": ("sinuca", "snooker", "bilhar"),
+    "motorsport": ("automobilismo", "motorsport", "formula1"),
+    "cycling": ("ciclismo", "cycling"),
+    "waterpolo": ("poloaquatico", "waterpolo"),
+    "darts": ("dardos", "darts"),
+}
+_SPORT_SYNONYMS: dict[str, str] = {
+    name: group for group, names in _SPORT_SYNONYM_GROUPS.items() for name in names
+}
+
 _DOMAIN_SUFFIXES = (
     ".com.br", ".bet.br", ".net.br", ".com", ".bet", ".net", ".org", ".io",
     ".me", ".ag", ".win", ".app", ".club", ".vip", ".games", ".casino", ".br",
@@ -1047,6 +1075,12 @@ class BetAnalytixWriter:
         for sport_id, configured_name in self._settings.sport_names.items():
             if _normalize_text(configured_name) == normalized:
                 return sport_id
+        # Mesmo esporte com outro nome ("Hóquei no Gelo" x "Hockey").
+        group = _SPORT_SYNONYMS.get(normalized)
+        if group is not None:
+            for sport_id, configured_name in self._settings.sport_names.items():
+                if _SPORT_SYNONYMS.get(_normalize_text(configured_name)) == group:
+                    return sport_id
         logger.warning(
             "Esporte '%s' não mapeado no Bet-Analytix. Usando fallback Futebol (id=1).",
             sport_name,

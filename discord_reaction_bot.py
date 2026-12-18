@@ -9,7 +9,7 @@ import json
 import logging
 import sqlite3
 import time
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -43,14 +43,27 @@ from userbot_signal_parser import (
     parse_external_signal,
 )
 from userbot_telegram_notifier import UserbotTelegramNotifier
+from userbot_signal_parser import ExternalBetSignal
+from selenty_signal_parser import (
+    SOURCE_NAME as SELENTY_SOURCE_NAME,
+    SelentySignal,
+    SelentySignalParseError,
+    message_text_from_parts,
+    parse_selenty_signal,
+    plan_stake_percent,
+    stake_from_percent,
+)
 from discord_signal_policy import (
     FILTER_MODE_BLOCK,
+    STAKE_MODE_MULTIPLIER,
     STAKE_MODE_PERCENT,
+    StakeDecision,
     compute_stake,
     event_started,
     filter_reasons,
     is_accumulator_event,
     is_probably_truncated_pick,
+    normalize,
     selection_key,
 )
 from ev_report import build_ev_stats, format_ev_report
@@ -87,6 +100,32 @@ HEART_EMOJIS = {
 
 CANCEL_EMOJIS = {"\u274C", "\u2716", "\u2716\uFE0F", "\u274E"}
 CANCEL_EMOJI = "\u274C"
+
+# Origem do sinal reagido: canal do PeixeEsperto ou canal SelentyAPP (webhook).
+SOURCE_PEIXE = "peixeesperto"
+SOURCE_SELENTY = "selenty"
+
+
+@dataclass
+class _IncomingSignal:
+    """Sinal lido de qualquer canal, pronto para filtros, stake e fila."""
+
+    text: str
+    bookmaker: str
+    source_bookmaker: str
+    event: str
+    sport: str
+    league: str | None
+    pick: str
+    odd: float
+    fair_odd: str | None
+    event_datetime: datetime | None
+    extra_note: str
+    source_tipster_name: str | None
+    tipster_name: str
+    dm_notes: list[str] = field(default_factory=list)
+    peixe: ExternalBetSignal | None = None
+    selenty: SelentySignal | None = None
 
 
 class DiscordSignalClient(discord.Client):
@@ -135,6 +174,7 @@ class DiscordSignalClient(discord.Client):
         # Observacoes da hora da reacao (modo de stake, filtros) exibidas na DM.
         self._dm_notes: dict[int, list[str]] = {}
         self._bankroll_capital_cache: tuple[float, float] | None = None
+        self._selenty_access_checked = False
 
     async def setup_hook(self) -> None:
         """Inicializa tarefas de fundo depois que o cliente esta pronto."""
@@ -224,6 +264,20 @@ class DiscordSignalClient(discord.Client):
             self._settings.channel_id,
             self._settings.destination_tipster_name,
         )
+        selenty_channel_id = getattr(self._settings, "selenty_channel_id", None)
+        if selenty_channel_id is None:
+            logger.info("Canal SelentyAPP desligado (DISCORD_SELENTY_CHANNEL_ID=off).")
+        else:
+            logger.info(
+                "Canal SelentyAPP ON: channel_id=%s guild_id=%s webhooks=%s tipster=%s",
+                selenty_channel_id,
+                getattr(self._settings, "selenty_guild_id", None) or "qualquer",
+                ",".join(str(item) for item in getattr(self._settings, "selenty_webhook_ids", ())) or "qualquer",
+                self._selenty_tipster_name(),
+            )
+            if not self._selenty_access_checked:
+                self._selenty_access_checked = True
+                asyncio.create_task(self._check_selenty_channel_access(), name="selenty-access-check")
 
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent) -> None:
         """Processa somente thumbs-up do usuario autorizado no canal monitorado."""
@@ -301,6 +355,7 @@ class DiscordSignalClient(discord.Client):
                     already_exists=_response_already_exists(response),
                     job_id=job_id,
                     raw_message=str(job["raw_message"] or ""),
+                    source=self._job_source(job),
                 )
                 await self._notify_success(
                     tip=tip,
@@ -561,24 +616,33 @@ class DiscordSignalClient(discord.Client):
             f"✅ Stake atualizada para {_format_brl(stake_brl)}{conversion}{odd_text} no Bet-Analytix (ID {bet_id}).",
         )
 
-    def _dm_warnings(self, tip: ParsedTelegramTip, job_id: int | None, raw_message: str) -> list[str]:
+    def _dm_warnings(
+        self,
+        tip: ParsedTelegramTip,
+        job_id: int | None,
+        raw_message: str,
+        source: str = SOURCE_PEIXE,
+    ) -> list[str]:
         """Avisos calculados na hora da confirmacao (nao bloqueiam a aposta)."""
 
         warnings: list[str] = []
-        signal = None
-        if raw_message:
-            try:
-                signal = parse_external_signal(raw_message, signal_marker_pattern=ODD_CHANGED_MARKER_PATTERN)
-            except UserbotSignalParseError:
-                signal = None
+        # Sinais SelentyAPP: horario e demais avisos ja vem das notas da reacao,
+        # e o pick deles e longo por natureza (nao e corte).
+        if source != SOURCE_SELENTY:
+            signal = None
+            if raw_message:
+                try:
+                    signal = parse_external_signal(raw_message, signal_marker_pattern=ODD_CHANGED_MARKER_PATTERN)
+                except UserbotSignalParseError:
+                    signal = None
 
-        if signal is not None and event_started(signal.event_datetime, self._base_settings.timezone):
-            warnings.append(
-                "⏰ Atenção: o jogo já começou "
-                f"({_format_local_datetime(signal.event_datetime, self._base_settings.timezone)})."
-            )
-        if is_probably_truncated_pick(signal.pick if signal is not None else tip.pick):
-            warnings.append("✂️ Pick possivelmente cortado na mensagem original; confira no Bet-Analytix.")
+            if signal is not None and event_started(signal.event_datetime, self._base_settings.timezone):
+                warnings.append(
+                    "⏰ Atenção: o jogo já começou "
+                    f"({_format_local_datetime(signal.event_datetime, self._base_settings.timezone)})."
+                )
+            if is_probably_truncated_pick(signal.pick if signal is not None else tip.pick):
+                warnings.append("✂️ Pick possivelmente cortado na mensagem original; confira no Bet-Analytix.")
 
         try:
             key = selection_key(tip.event, tip.pick)
@@ -724,7 +788,8 @@ class DiscordSignalClient(discord.Client):
         user_id = int(payload.user_id)
         emoji = str(payload.emoji)
 
-        if guild_id != self._settings.guild_id or channel_id != self._settings.channel_id:
+        source = self._reaction_source(guild_id, channel_id)
+        if source is None:
             logger.info(
                 "Reacao Discord ignorada em origem nao monitorada: guild_id=%s channel_id=%s message_id=%s",
                 guild_id,
@@ -743,7 +808,70 @@ class DiscordSignalClient(discord.Client):
             logger.info("Reacao Discord ignorada: emoji=%s nao e thumbs-up nem coracao.", emoji)
             return
 
-        await self._process_thumb_message(guild_id, channel_id, message_id, user_id, is_accumulator)
+        await self._process_thumb_message(guild_id, channel_id, message_id, user_id, is_accumulator, source)
+
+    def _reaction_source(self, guild_id: int, channel_id: int) -> str | None:
+        """Canal PeixeEsperto, canal SelentyAPP ou None (nao monitorado)."""
+
+        if guild_id == self._settings.guild_id and channel_id == self._settings.channel_id:
+            return SOURCE_PEIXE
+        if self._is_selenty_channel(channel_id, guild_id):
+            return SOURCE_SELENTY
+        return None
+
+    def _is_selenty_channel(self, channel_id: int | str, guild_id: int | str | None = None) -> bool:
+        selenty_channel_id = getattr(self._settings, "selenty_channel_id", None)
+        if selenty_channel_id is None:
+            return False
+        try:
+            if int(channel_id) != int(selenty_channel_id):
+                return False
+        except (TypeError, ValueError):
+            return False
+        selenty_guild_id = getattr(self._settings, "selenty_guild_id", None)
+        if selenty_guild_id is None or guild_id is None:
+            return True
+        try:
+            return int(guild_id) == int(selenty_guild_id)
+        except (TypeError, ValueError):
+            return False
+
+    def _job_source(self, job: Any) -> str:
+        try:
+            guild_id = int(job["guild_id"])
+            channel_id = int(job["channel_id"])
+        except (KeyError, IndexError, TypeError, ValueError):
+            return SOURCE_PEIXE
+        if guild_id == self._settings.guild_id and channel_id == self._settings.channel_id:
+            return SOURCE_PEIXE
+        return SOURCE_SELENTY if self._is_selenty_channel(channel_id, guild_id) else SOURCE_PEIXE
+
+    def _selenty_tipster_name(self) -> str:
+        custom = (getattr(self._settings, "selenty_tipster_name", None) or "").strip()
+        return custom or self._settings.destination_tipster_name
+
+    async def _check_selenty_channel_access(self) -> None:
+        """Avisa uma vez se esta conta nao enxerga o canal SelentyAPP."""
+
+        channel_id = getattr(self._settings, "selenty_channel_id", None)
+        if channel_id is None:
+            return
+        try:
+            channel = self.get_channel(int(channel_id))
+            if channel is None:
+                channel = await self.fetch_channel(int(channel_id))
+            logger.info(
+                "Canal SelentyAPP acessivel: channel_id=%s nome=%s",
+                channel_id,
+                getattr(channel, "name", "?"),
+            )
+        except Exception as exc:
+            logger.warning("Sem acesso ao canal SelentyAPP channel_id=%s: %s", channel_id, exc)
+            await self._send_admin_dm(
+                f"⚠️ Não tenho acesso ao canal de sinais {SELENTY_SOURCE_NAME} (ID {channel_id}): {exc}\n"
+                "Confira se esta conta do Discord participa do servidor desse canal. "
+                "Enquanto isso, o 👍 nesse canal não planilha nada."
+            )
 
     async def _process_thumb_message(
         self,
@@ -752,6 +880,7 @@ class DiscordSignalClient(discord.Client):
         message_id: int,
         reacting_user_id: int,
         is_accumulator: bool = False,
+        source: str = SOURCE_PEIXE,
     ) -> None:
         existing = self._store.get_job_by_message(guild_id, channel_id, message_id)
         if existing is not None:
@@ -771,39 +900,25 @@ class DiscordSignalClient(discord.Client):
             return
 
         message = await channel.fetch_message(message_id)
-        text = str(message.content or "").strip()
-        if not text:
-            logger.info("Discord ignorado: mensagem sem texto. message_id=%s", message_id)
-            return
-        logger.info("Discord mensagem recebida message_id=%s text=%r", message_id, text)
-        is_signal = is_external_signal_message(text, signal_marker_pattern=ODD_CHANGED_MARKER_PATTERN)
-        logger.info("Discord mensagem parse check: message_id=%s is_signal=%s", message_id, is_signal)
-        if not is_signal:
-            logger.info("Discord ignorado: mensagem nao tem marcador/campos de sinal. message_id=%s", message_id)
-            return
-
-        try:
-            signal = parse_external_signal(
-                text,
-                bookmaker_aliases=self._settings.bookmaker_aliases,
-                signal_marker_pattern=ODD_CHANGED_MARKER_PATTERN,
-            )
-        except UserbotSignalParseError as exc:
-            logger.info("Discord ignorado: mensagem fora do padrao. message_id=%s error=%s", message_id, exc)
+        if source == SOURCE_SELENTY:
+            incoming = await self._read_selenty_signal(message, message_id)
+        else:
+            incoming = self._read_peixe_signal(message, message_id)
+        if incoming is None:
             return
 
         source_bet_id = build_source_bet_id(guild_id, channel_id, message_id)
-        dm_notes: list[str] = []
+        dm_notes: list[str] = list(incoming.dm_notes)
 
-        if not is_accumulator and is_accumulator_event(signal.event):
+        if not is_accumulator and is_accumulator_event(incoming.event):
             is_accumulator = True
             dm_notes.append("Múltipla detectada pelo evento; planilhada como múltipla.")
 
         reasons = filter_reasons(
-            source_bookmaker=signal.source_bookmaker,
-            resolved_bookmaker=signal.bookmaker,
-            odd=signal.odd,
-            fair_odd=signal.fair_odd,
+            source_bookmaker=incoming.source_bookmaker,
+            resolved_bookmaker=incoming.bookmaker,
+            odd=incoming.odd,
+            fair_odd=incoming.fair_odd,
             allowed_bookmakers=self._settings.allowed_bookmakers,
             min_ev_percent=self._settings.min_ev_percent,
         )
@@ -812,30 +927,38 @@ class DiscordSignalClient(discord.Client):
             await self._send_admin_dm(
                 "🚫 Sinal NÃO planilhado pelos seus filtros:\n"
                 + "\n".join(f"• {reason}" for reason in reasons)
-                + f"\nEvento: {signal.event}\nPick: {signal.pick}\nOdd: {signal.odd}"
+                + f"\nEvento: {incoming.event}\nPick: {incoming.pick}\nOdd: {incoming.odd}"
             )
             return
         dm_notes.extend(f"⚠️ Filtro: {reason}" for reason in reasons)
 
-        bankroll_capital = None
-        if self._settings.stake_mode == STAKE_MODE_PERCENT:
-            bankroll_capital = await self._current_bankroll_capital()
-        stake_decision = compute_stake(
-            signal.stake,
-            signal.edge,
-            self._settings.stake_mode,
-            self._settings.stake_multiplier,
-            bankroll_capital,
-        )
-        if stake_decision.note:
-            dm_notes.append(f"Stake: {stake_decision.note} (sinal: {_format_brl(signal.stake)}).")
+        if incoming.selenty is not None:
+            stake_decision = await self._selenty_stake_decision(incoming.selenty)
+            if stake_decision is None:
+                return
+            dm_notes.insert(min(1, len(dm_notes)), f"💰 Stake: {stake_decision.note}.")
+        else:
+            peixe_signal = incoming.peixe
+            assert peixe_signal is not None
+            bankroll_capital = None
+            if self._settings.stake_mode == STAKE_MODE_PERCENT:
+                bankroll_capital = await self._current_bankroll_capital()
+            stake_decision = compute_stake(
+                peixe_signal.stake,
+                peixe_signal.edge,
+                self._settings.stake_mode,
+                self._settings.stake_multiplier,
+                bankroll_capital,
+            )
+            if stake_decision.note:
+                dm_notes.append(f"Stake: {stake_decision.note} (sinal: {_format_brl(peixe_signal.stake)}).")
         if dm_notes:
             self._dm_notes[source_bet_id] = dm_notes
 
         fallback_datetime_utc = _message_datetime(message.created_at)
         sports_event_audit: dict[str, Any] | None = None
-        if signal.event_datetime is not None:
-            event_datetime = signal.event_datetime
+        if incoming.event_datetime is not None:
+            event_datetime = incoming.event_datetime
             logger.info(
                 "Discord usou data/hora do evento da mensagem: message_id=%s event_datetime=%s",
                 message_id,
@@ -843,14 +966,14 @@ class DiscordSignalClient(discord.Client):
             )
             if self._sports_event_settings is not None and self._sports_event_settings.enabled:
                 explicit_utc = _datetime_as_utc(
-                    signal.event_datetime,
+                    incoming.event_datetime,
                     self._base_settings.timezone,
                 )
                 sports_event_audit = _explicit_datetime_audit(
                     source_bet_id=source_bet_id,
                     mode=self._sports_event_settings.mode,
-                    sport=signal.sport,
-                    event_name=signal.event,
+                    sport=incoming.sport,
+                    event_name=incoming.event,
                     explicit_datetime_utc=explicit_utc,
                 )
         else:
@@ -864,8 +987,8 @@ class DiscordSignalClient(discord.Client):
                 try:
                     sports_result = await asyncio.to_thread(
                         self._sports_event_service.resolve_event,
-                        sport=signal.sport,
-                        event_name=signal.event,
+                        sport=incoming.sport,
+                        event_name=incoming.event,
                         received_at_utc=fallback_datetime_utc,
                     )
                     sports_event_audit = sports_result.as_audit_dict(
@@ -909,23 +1032,23 @@ class DiscordSignalClient(discord.Client):
                     sports_event_audit = _sports_fallback_audit(
                         source_bet_id=source_bet_id,
                         mode=self._sports_event_settings.mode,
-                        sport=signal.sport,
-                        event_name=signal.event,
+                        sport=incoming.sport,
+                        event_name=incoming.event,
                         fallback_datetime_utc=fallback_datetime_utc,
                         reason=f"unexpected_error:{type(exc).__name__}",
                     )
         tip = ParsedTelegramTip(
-            tipster=self._settings.destination_tipster_name,
+            tipster=incoming.tipster_name,
             event_datetime=event_datetime,
-            sport=signal.sport,
-            league=signal.league,
-            pick=_pick_label(signal.event, signal.pick),
-            odd=signal.odd,
+            sport=incoming.sport,
+            league=incoming.league,
+            pick=_pick_label(incoming.event, incoming.pick),
+            odd=incoming.odd,
             stake=stake_decision.stake,
-            bookmaker=signal.bookmaker,
+            bookmaker=incoming.bookmaker,
             source_bet_id=source_bet_id,
-            event=signal.event,
-            extra_note=signal.note(str(channel_id), message_id),
+            event=incoming.event,
+            extra_note=incoming.extra_note,
             is_accumulator=is_accumulator,
         )
 
@@ -936,9 +1059,9 @@ class DiscordSignalClient(discord.Client):
             signal_sender_id=int(message.author.id),
             reacting_user_id=reacting_user_id,
             tip=tip,
-            raw_message=text,
-            source_bookmaker_name=signal.source_bookmaker,
-            source_tipster_name=signal.admin,
+            raw_message=incoming.text,
+            source_bookmaker_name=incoming.source_bookmaker,
+            source_tipster_name=incoming.source_tipster_name,
         )
         if not inserted:
             logger.info("Sinal Discord duplicado ignorado apos enqueue: source_bet_id=%s", source_bet_id)
@@ -963,6 +1086,173 @@ class DiscordSignalClient(discord.Client):
         )
         await self.process_due_jobs_once()
 
+    def _read_peixe_signal(self, message: Any, message_id: int) -> _IncomingSignal | None:
+        """Sinal do canal PeixeEsperto (formato 🏠🆚📌🏷 ou SOBRECARGA)."""
+
+        text = str(message.content or "").strip()
+        if not text:
+            logger.info("Discord ignorado: mensagem sem texto. message_id=%s", message_id)
+            return None
+        logger.info("Discord mensagem recebida message_id=%s text=%r", message_id, text)
+        is_signal = is_external_signal_message(text, signal_marker_pattern=ODD_CHANGED_MARKER_PATTERN)
+        logger.info("Discord mensagem parse check: message_id=%s is_signal=%s", message_id, is_signal)
+        if not is_signal:
+            logger.info("Discord ignorado: mensagem nao tem marcador/campos de sinal. message_id=%s", message_id)
+            return None
+
+        try:
+            signal = parse_external_signal(
+                text,
+                bookmaker_aliases=self._settings.bookmaker_aliases,
+                signal_marker_pattern=ODD_CHANGED_MARKER_PATTERN,
+            )
+        except UserbotSignalParseError as exc:
+            logger.info("Discord ignorado: mensagem fora do padrao. message_id=%s error=%s", message_id, exc)
+            return None
+
+        return _IncomingSignal(
+            text=text,
+            bookmaker=signal.bookmaker,
+            source_bookmaker=signal.source_bookmaker,
+            event=signal.event,
+            sport=signal.sport,
+            league=signal.league,
+            pick=signal.pick,
+            odd=signal.odd,
+            fair_odd=signal.fair_odd,
+            event_datetime=signal.event_datetime,
+            extra_note=signal.note(str(message.channel.id) if getattr(message, "channel", None) else "", message_id),
+            source_tipster_name=signal.admin,
+            tipster_name=self._settings.destination_tipster_name,
+            peixe=signal,
+        )
+
+    async def _read_selenty_signal(self, message: Any, message_id: int) -> _IncomingSignal | None:
+        """Sinal do canal SelentyAPP (webhook; texto ou embed)."""
+
+        allowed = {int(item) for item in (getattr(self._settings, "selenty_webhook_ids", ()) or ())}
+        authors = {
+            int(item)
+            for item in (getattr(message, "webhook_id", None), getattr(getattr(message, "author", None), "id", None))
+            if item is not None
+        }
+        if allowed and not (authors & allowed):
+            logger.info(
+                "SelentyAPP ignorado: mensagem nao veio do webhook configurado. message_id=%s autores=%s",
+                message_id,
+                sorted(authors),
+            )
+            return None
+
+        text = message_text_from_parts(getattr(message, "content", None), getattr(message, "embeds", None) or ())
+        if not text.strip():
+            logger.info("SelentyAPP ignorado: mensagem sem texto nem embed. message_id=%s", message_id)
+            return None
+        logger.info("SelentyAPP mensagem recebida message_id=%s text=%r", message_id, text)
+        try:
+            signal = parse_selenty_signal(
+                text,
+                received_at=_message_datetime(getattr(message, "created_at", None)),
+                bookmaker_aliases=self._settings.bookmaker_aliases,
+            )
+        except SelentySignalParseError as exc:
+            logger.info("SelentyAPP ignorado: sinal fora do padrao. message_id=%s error=%s", message_id, exc)
+            jump_url = getattr(message, "jump_url", None)
+            await self._send_admin_dm(
+                f"⚠️ Não consegui ler este sinal do canal {SELENTY_SOURCE_NAME} ({exc}). Nada foi planilhado."
+                + (f"\n{jump_url}" if jump_url else "")
+            )
+            return None
+
+        event_datetime = None
+        if signal.event_datetime is not None:
+            event_datetime = _as_local_naive(signal.event_datetime, self._base_settings.timezone)
+        return _IncomingSignal(
+            text=text,
+            bookmaker=signal.bookmaker,
+            source_bookmaker=signal.bookmaker_display,
+            event=signal.event,
+            sport=signal.sport,
+            league=None,
+            pick=signal.pick,
+            odd=signal.odd,
+            fair_odd=signal.fair_odd_note_value,
+            event_datetime=event_datetime,
+            extra_note=signal.note(),
+            source_tipster_name=signal.source_name,
+            tipster_name=self._selenty_tipster_name(),
+            dm_notes=self._selenty_dm_notes(signal),
+            selenty=signal,
+        )
+
+    def _selenty_dm_notes(self, signal: SelentySignal) -> list[str]:
+        """Contexto do sinal SelentyAPP exibido na DM de confirmacao."""
+
+        notes = [f"📡 Sinal {signal.source_name} ({signal.bookmaker_display})"]
+        ev_text = f"{signal.ev_label} {signal.ev_lines[0]}" if signal.ev_label and signal.ev_lines else None
+        if signal.fair_odd is not None:
+            notes.append(f"⚖️ Odd justa {_format_decimal_br(signal.fair_odd)}" + (f" · {ev_text}" if ev_text else ""))
+        else:
+            notes.append("⚖️ Sem odd justa (sinal sem referência).")
+        if signal.status:
+            if _is_warning_status(signal.status):
+                notes.append(f"⚠️ Sinal marcado como {signal.status} no canal.")
+            else:
+                notes.append(f"ℹ️ Status no canal: {signal.status}.")
+        if signal.event_datetime is not None and event_started(signal.event_datetime, self._base_settings.timezone):
+            notes.append(
+                "⏰ Atenção: o jogo já começou "
+                f"({_format_local_datetime(signal.event_datetime, self._base_settings.timezone)})."
+            )
+        elif signal.started:
+            notes.append("⏰ Atenção: o sinal indica jogo já iniciado.")
+        ev = signal.monetary_ev_percent
+        if ev is not None and ev < 0:
+            notes.append(f"📉 EV negativo no sinal ({_format_percent_br(ev)}).")
+        if signal.indicative:
+            notes.append("ℹ️ Sinal só indicativo: sem EV monetário.")
+        if signal.has_commission:
+            commission = f" {_format_decimal_br(signal.commission_percent)}%" if signal.commission_percent else ""
+            notes.append(
+                f"💸 Casa com comissão{commission}: planilhada com a odd líquida "
+                f"{_format_decimal_br(signal.odd)} (bruta {_format_decimal_br(signal.odd_gross)})."
+            )
+        if signal.odd_without_boost:
+            notes.append(
+                f"🚀 Superodd {_format_decimal_br(signal.odd)} (sem turbo {_format_decimal_br(signal.odd_without_boost)})."
+            )
+        if not signal.sport_detected:
+            notes.append("❓ Esporte não identificado pelo emoji; planilhado como Futebol.")
+        if signal.footer_warnings:
+            notes.append("⚠️ " + "; ".join(signal.footer_warnings))
+        return notes
+
+    async def _selenty_stake_decision(self, signal: SelentySignal) -> StakeDecision | None:
+        """Stake em R$ a partir do % da banca (sugerido, ¼ Kelly ou padrao)."""
+
+        plan = plan_stake_percent(
+            signal,
+            fallback_percent=float(getattr(self._settings, "selenty_fallback_stake_percent", 0.5)),
+            max_kelly_percent=float(getattr(self._settings, "selenty_max_kelly_percent", 1.0)),
+        )
+        capital = await self._current_bankroll_capital()
+        if capital is None:
+            logger.warning("SelentyAPP sem capital da banca para calcular stake: %s", plan.description)
+            await self._send_admin_dm(
+                f"❌ Sinal {SELENTY_SOURCE_NAME} NÃO planilhado: não consegui ler o capital da banca "
+                f"no Bet-Analytix para calcular a stake ({plan.description}).\n"
+                f"Evento: {signal.event}\nPick: {signal.pick}\n"
+                "Tire e coloque o 👍 de novo em alguns instantes."
+            )
+            return None
+        stake = stake_from_percent(plan.percent, capital)
+        note = f"{plan.description} × banca {_format_brl(capital)} = {_format_brl(stake)}"
+        multiplier = float(self._settings.stake_multiplier or 1.0)
+        if self._settings.stake_mode == STAKE_MODE_MULTIPLIER and multiplier > 0 and multiplier != 1.0:
+            stake = round(stake * multiplier, 2)
+            note += f" × {multiplier:g} = {_format_brl(stake)}"
+        return StakeDecision(max(stake, 0.01), note)
+
     async def _notify_discord_success(
         self,
         tip: ParsedTelegramTip,
@@ -970,6 +1260,7 @@ class DiscordSignalClient(discord.Client):
         already_exists: bool,
         job_id: int | None = None,
         raw_message: str = "",
+        source: str = SOURCE_PEIXE,
     ) -> None:
         """Envia DM no Discord para o admin confirmando a aposta planilhada."""
 
@@ -1022,7 +1313,7 @@ class DiscordSignalClient(discord.Client):
                     "Se estiver errada, clique no ❌ e avise para cadastrarmos o alias."
                 )
             warnings = self._dm_notes.pop(tip.source_bet_id, [])
-            warnings.extend(self._dm_warnings(tip, job_id, raw_message))
+            warnings.extend(self._dm_warnings(tip, job_id, raw_message, source))
             if warnings:
                 lines.append("")
                 lines.extend(warnings)
@@ -1419,6 +1710,11 @@ async def main_async(env_path: str | Path = ".env") -> None:
             writer=writer,
             bookmaker_aliases=discord_settings.bookmaker_aliases,
             notifier=notifier,
+            excluded_channel_ids=tuple(
+                channel_id
+                for channel_id in (discord_settings.selenty_channel_id,)
+                if channel_id is not None and channel_id != discord_settings.channel_id
+            ),
         )
         if peixeesperto_settings.enabled
         else None
@@ -1519,10 +1815,14 @@ def _writer_settings_for_discord(base_settings: Settings, discord_settings: Disc
     """Adapta as configuracoes do writer para aceitar o tipster externo."""
 
     tipster_name = discord_settings.destination_tipster_name
+    tipster_names = [tipster_name]
+    selenty_tipster = (getattr(discord_settings, "selenty_tipster_name", None) or "").strip()
+    if selenty_tipster and normalize(selenty_tipster) != normalize(tipster_name):
+        tipster_names.append(selenty_tipster)
     return replace(
         base_settings,
         target_tipster_name=tipster_name,
-        target_tipster_names=(tipster_name,),
+        target_tipster_names=tuple(tipster_names),
         target_tipster_id=None,
         target_tipster_ids=(),
         copytrade_use_source_tipster=True,
@@ -1543,6 +1843,38 @@ def _bookmaker_line(signal_bookmaker: str, match: Any) -> str:
 def _format_brl(value: float) -> str:
     formatted = f"{float(value):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return f"R${formatted}"
+
+
+_WARNING_STATUS_FRAGMENTS = ("FORA", "ENCERRAD", "RETIRAD", "CANCEL", "SUSPENS", "EXPIRAD", "INVALID")
+
+
+def _is_warning_status(status: str) -> bool:
+    """FORA DOS FILTROS, ENCERRADA, RETIRADA... (ATUALIZADO/REATIVADA sao so informativos)."""
+
+    upper = normalize(status).upper()
+    return any(fragment in upper for fragment in _WARNING_STATUS_FRAGMENTS)
+
+
+def _format_decimal_br(value: float | None) -> str:
+    if value is None:
+        return "—"
+    return f"{float(value):.3f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _format_percent_br(value: float) -> str:
+    return f"{float(value):+.1f}%".replace(".", ",")
+
+
+def _as_local_naive(value: datetime, local_timezone_name: str) -> datetime:
+    """Data/hora com fuso -> horario local sem fuso (padrao das tips do bot)."""
+
+    if value.tzinfo is None:
+        return value
+    try:
+        local_timezone = ZoneInfo(local_timezone_name)
+    except Exception:
+        local_timezone = ZoneInfo("America/Sao_Paulo")
+    return value.astimezone(local_timezone).replace(tzinfo=None)
 
 
 def _format_local_datetime(value: datetime, local_timezone_name: str) -> str:

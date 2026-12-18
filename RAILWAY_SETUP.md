@@ -86,3 +86,23 @@ O plano Hobby do Railway inclui USD 5 de crédito por mês. Rodar várias instâ
 - Nunca commite tokens, senhas ou arquivos `.env` no repositório.
 - A `.dockerignore` já impede que `.env`, `data/` e logs entrem na imagem.
 - Self-bots do Discord violam os Termos de Serviço. Use por conta e risco.
+
+## Canal de sinais SelentyAPP
+
+Todas as instancias Discord (Matheus, Renan, Tarik) tambem escutam o canal de
+sinais EV+ publicado pelo webhook SelentyAPP (canal `1535375051170513049`,
+webhook `1577301804142563369`). O 👍 (ou ❤️ para multipla) do admin funciona
+igual ao canal do PeixeEsperto: planilha no Bet-Analytix, manda a DM de
+confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
+
+- Vale para qualquer sinal do canal, inclusive `FORA DOS FILTROS`, `ENCERRADA`,
+  `RETIRADA` e sem referencia; a DM avisa o status, EV negativo, jogo iniciado etc.
+- Stake em % da banca atual do Bet-Analytix: a "Stake sugerida (¼ Kelly)" do
+  sinal; sem ela, ¼ Kelly calculado pelo bot (EV positivo, teto de 1%); senao
+  0,5%.
+- Casas com comissao (ex.: Bet25 Zero Margin) sao planilhadas com a odd liquida.
+- Observacao da aposta: odd justa, EV, stake sugerida e o bloco inteiro de
+  "Odd justa por referencia" (alem de grau, status e avisos do sinal).
+- A conta Discord de cada perfil precisa participar do servidor desse canal; se
+  nao tiver acesso, o bot avisa por DM ao iniciar.
+- Variaveis opcionais `DISCORD_SELENTY_*` em `RAILWAY_ENVIRONMENT_EXAMPLE.txt`.

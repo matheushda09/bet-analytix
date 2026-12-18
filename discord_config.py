@@ -43,6 +43,26 @@ class DiscordReactionSettings:
     min_ev_percent: float | None = None
     # "avisar" (planilha e avisa na DM) ou "bloquear" (nao planilha).
     filter_mode: str = "avisar"
+    # Canal de sinais EV+ do webhook SelentyAPP: 👍/❤️ do admin planilha igual
+    # ao canal do PeixeEsperto. None = desligado.
+    selenty_channel_id: int | None = None
+    # Opcional: exige este servidor. None = qualquer servidor (o ID do canal ja e unico).
+    selenty_guild_id: int | None = None
+    # Autores aceitos (ID do webhook). Vazio = qualquer autor do canal.
+    selenty_webhook_ids: tuple[int, ...] = ()
+    # Tipster no Bet-Analytix. None = o mesmo tipster do canal PeixeEsperto.
+    selenty_tipster_name: str | None = None
+    # Stake quando o sinal nao traz "Stake sugerida" (% da banca).
+    selenty_fallback_stake_percent: float = 0.5
+    # Teto do ¼ Kelly calculado pelo bot quando o sinal nao sugere stake.
+    selenty_max_kelly_percent: float = 1.0
+
+
+# Canal e webhook dos sinais SelentyAPP, ativos por padrao em todos os perfis.
+DEFAULT_SELENTY_CHANNEL_ID = 1535375051170513049
+DEFAULT_SELENTY_WEBHOOK_ID = 1577301804142563369
+_DISABLED_VALUES = {"0", "off", "false", "nao", "não", "n", "no", "desligado", "disabled", "none"}
+_ANY_VALUES = {"*", "any", "qualquer", "todos"}
 
 
 def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReactionSettings:
@@ -80,7 +100,47 @@ def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReac
             else None
         ),
         filter_mode=_get_choice("DISCORD_FILTER_MODE", "avisar", {"avisar", "bloquear"}),
+        selenty_channel_id=_get_switchable_id("DISCORD_SELENTY_CHANNEL_ID", DEFAULT_SELENTY_CHANNEL_ID),
+        selenty_guild_id=_get_optional_int("DISCORD_SELENTY_GUILD_ID"),
+        selenty_webhook_ids=_get_id_list("DISCORD_SELENTY_WEBHOOK_IDS", (DEFAULT_SELENTY_WEBHOOK_ID,)),
+        selenty_tipster_name=_get_optional_str("DISCORD_SELENTY_TIPSTER_NAME"),
+        selenty_fallback_stake_percent=_get_float("DISCORD_SELENTY_FALLBACK_STAKE_PERCENT", 0.5),
+        selenty_max_kelly_percent=_get_float("DISCORD_SELENTY_MAX_KELLY_PERCENT", 1.0),
     )
+
+
+def _get_switchable_id(name: str, default: int) -> int | None:
+    """ID com padrao embutido; "off"/"0"/"false" desliga."""
+
+    value = _get_optional_str(name)
+    if value is None:
+        return default
+    if value.casefold() in _DISABLED_VALUES:
+        return None
+    try:
+        return int(value)
+    except ValueError as exc:
+        raise RuntimeError(f"Variavel {name} precisa ser um ID numerico ou 'off'. Valor recebido: {value}") from exc
+
+
+def _get_id_list(name: str, default: tuple[int, ...]) -> tuple[int, ...]:
+    """Lista de IDs separados por virgula; "*" aceita qualquer autor."""
+
+    value = _get_optional_str(name)
+    if value is None:
+        return default
+    if value.casefold() in _ANY_VALUES:
+        return ()
+    ids: list[int] = []
+    for part in value.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            ids.append(int(part))
+        except ValueError as exc:
+            raise RuntimeError(f"Variavel {name} precisa ter IDs numericos separados por virgula. Valor: {value}") from exc
+    return tuple(ids)
 
 
 def _get_choice(name: str, default: str, choices: set[str]) -> str:
