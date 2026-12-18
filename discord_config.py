@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +60,9 @@ class DiscordReactionSettings:
     # Banca (R$) usada nas stakes em % (SelentyAPP e modo percentual).
     # None = capital atual da banca no Bet-Analytix.
     stake_bankroll: float | None = None
+    # Banca propria por casa (R$), ex.: {"Bet25": 1000}. Casa fora da lista
+    # usa `stake_bankroll`. Nomes comparados sem maiusculas/pontuacao.
+    stake_bankroll_by_bookmaker: dict[str, float] = field(default_factory=dict)
 
 
 # Canal e webhook dos sinais SelentyAPP, ativos por padrao em todos os perfis.
@@ -67,6 +70,8 @@ DEFAULT_SELENTY_CHANNEL_ID = 1535375051170513049
 DEFAULT_SELENTY_WEBHOOK_ID = 1577301804142563369
 # Banca fixa padrao para stakes em % da banca.
 DEFAULT_STAKE_BANKROLL = 10000.0
+# Casas com banca propria (o resto usa DEFAULT_STAKE_BANKROLL).
+DEFAULT_STAKE_BANKROLL_BY_BOOKMAKER: dict[str, float] = {"Bet25": 1000.0}
 _DISABLED_VALUES = {"0", "off", "false", "nao", "não", "n", "no", "desligado", "disabled", "none"}
 _ANY_VALUES = {"*", "any", "qualquer", "todos"}
 
@@ -113,7 +118,24 @@ def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReac
         selenty_fallback_stake_percent=_get_float("DISCORD_SELENTY_FALLBACK_STAKE_PERCENT", 0.5),
         selenty_max_kelly_percent=_get_float("DISCORD_SELENTY_MAX_KELLY_PERCENT", 1.0),
         stake_bankroll=_get_stake_bankroll("DISCORD_STAKE_BANKROLL", DEFAULT_STAKE_BANKROLL),
+        stake_bankroll_by_bookmaker=_get_bankroll_map(
+            "DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON",
+            DEFAULT_STAKE_BANKROLL_BY_BOOKMAKER,
+        ),
     )
+
+
+def _get_bankroll_map(name: str, default: dict[str, float]) -> dict[str, float]:
+    """JSON {"Casa": valor}; ausente = padrao, "{}" = nenhuma casa com banca propria."""
+
+    if _get_optional_str(name) is None:
+        return dict(default)
+    result: dict[str, float] = {}
+    for bookmaker, raw_value in _load_string_map(name).items():
+        value = _parse_bankroll_value(name, raw_value)
+        if value:
+            result[bookmaker.strip()] = value
+    return result
 
 
 def _get_stake_bankroll(name: str, default: float) -> float | None:
@@ -122,7 +144,13 @@ def _get_stake_bankroll(name: str, default: float) -> float | None:
     value = _get_optional_str(name)
     if value is None:
         return default
-    if value.casefold() in _DISABLED_VALUES | {"atual", "capital", "dinamica", "dinâmica"}:
+    return _parse_bankroll_value(name, value)
+
+
+def _parse_bankroll_value(name: str, value: str) -> float | None:
+    """'10000', '10.000', 'R$ 10.000,00' -> 10000.0; 'atual'/'off' -> None."""
+
+    if value.strip().casefold() in _DISABLED_VALUES | {"atual", "capital", "dinamica", "dinâmica"}:
         return None
     cleaned = value.replace("R$", "").replace(" ", "").strip()
     if "," in cleaned:

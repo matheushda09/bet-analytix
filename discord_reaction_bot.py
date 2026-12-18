@@ -666,6 +666,19 @@ class DiscordSignalClient(discord.Client):
             logger.exception("Falha ao checar selecao repetida para source_bet_id=%s.", tip.source_bet_id)
         return warnings
 
+    async def _stake_bankroll_for(self, *bookmaker_names: str | None) -> tuple[float | None, str]:
+        """(banca, rotulo) para a stake em %: banca propria da casa, fixa ou atual."""
+
+        by_bookmaker = getattr(self._settings, "stake_bankroll_by_bookmaker", None) or {}
+        if by_bookmaker:
+            keys = {_bookmaker_key(name) for name in bookmaker_names if name}
+            for configured_name, value in by_bookmaker.items():
+                if _bookmaker_key(configured_name) in keys and value:
+                    return float(value), f"{configured_name.strip()}"
+        capital = await self._current_bankroll_capital()
+        kind = "fixa" if getattr(self._settings, "stake_bankroll", None) else "atual"
+        return capital, kind
+
     async def _current_bankroll_capital(self) -> float | None:
         """Banca usada nas stakes em %: a fixa configurada ou o capital atual (cache de 10 min)."""
 
@@ -945,7 +958,10 @@ class DiscordSignalClient(discord.Client):
             assert peixe_signal is not None
             bankroll_capital = None
             if self._settings.stake_mode == STAKE_MODE_PERCENT:
-                bankroll_capital = await self._current_bankroll_capital()
+                bankroll_capital, _ = await self._stake_bankroll_for(
+                    peixe_signal.source_bookmaker,
+                    peixe_signal.bookmaker,
+                )
             stake_decision = compute_stake(
                 peixe_signal.stake,
                 peixe_signal.edge,
@@ -1238,7 +1254,7 @@ class DiscordSignalClient(discord.Client):
             fallback_percent=float(getattr(self._settings, "selenty_fallback_stake_percent", 0.5)),
             max_kelly_percent=float(getattr(self._settings, "selenty_max_kelly_percent", 1.0)),
         )
-        capital = await self._current_bankroll_capital()
+        capital, bankroll_kind = await self._stake_bankroll_for(signal.bookmaker, signal.bookmaker_display)
         if capital is None:
             logger.warning("SelentyAPP sem capital da banca para calcular stake: %s", plan.description)
             await self._send_admin_dm(
@@ -1249,7 +1265,6 @@ class DiscordSignalClient(discord.Client):
             )
             return None
         stake = stake_from_percent(plan.percent, capital)
-        bankroll_kind = "fixa" if getattr(self._settings, "stake_bankroll", None) else "atual"
         note = f"{plan.description} × banca {bankroll_kind} {_format_brl(capital)} = {_format_brl(stake)}"
         multiplier = float(self._settings.stake_multiplier or 1.0)
         if self._settings.stake_mode == STAKE_MODE_MULTIPLIER and multiplier > 0 and multiplier != 1.0:
@@ -1857,6 +1872,12 @@ def _is_warning_status(status: str) -> bool:
 
     upper = normalize(status).upper()
     return any(fragment in upper for fragment in _WARNING_STATUS_FRAGMENTS)
+
+
+def _bookmaker_key(name: str) -> str:
+    """Nome da casa comparavel: "Bet25", "bet 25" e "BET25" sao iguais."""
+
+    return "".join(char for char in normalize(name) if char.isalnum())
 
 
 def _format_decimal_br(value: float | None) -> str:

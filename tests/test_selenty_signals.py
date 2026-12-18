@@ -330,6 +330,7 @@ class SelentySettingsTests(unittest.TestCase):
             "DISCORD_SELENTY_TIPSTER_NAME",
             "DISCORD_SELENTY_GUILD_ID",
             "DISCORD_STAKE_BANKROLL",
+            "DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON",
         ]
         clean = {key: value for key, value in os.environ.items() if key not in keys}
         clean.update(env)
@@ -347,6 +348,14 @@ class SelentySettingsTests(unittest.TestCase):
         self.assertEqual(self._load(DISCORD_STAKE_BANKROLL="R$ 25.000,00").stake_bankroll, 25000.0)
         self.assertEqual(self._load(DISCORD_STAKE_BANKROLL="10.000").stake_bankroll, 10000.0)
         self.assertIsNone(self._load(DISCORD_STAKE_BANKROLL="atual").stake_bankroll)
+
+    def test_bet25_has_its_own_bankroll_by_default(self) -> None:
+        self.assertEqual(self._load().stake_bankroll_by_bookmaker, {"Bet25": 1000.0})
+        self.assertEqual(
+            self._load(DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON='{"Bet25": "2.000", "Stake": 500}').stake_bankroll_by_bookmaker,
+            {"Bet25": 2000.0, "Stake": 500.0},
+        )
+        self.assertEqual(self._load(DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON="{}").stake_bankroll_by_bookmaker, {})
 
     def test_can_be_disabled_or_opened_to_any_author(self) -> None:
         self.assertIsNone(self._load(DISCORD_SELENTY_CHANNEL_ID="off").selenty_channel_id)
@@ -515,6 +524,25 @@ class SelentyReactionFlowTests(unittest.TestCase):
             notes = client._dm_notes[int(job["source_bet_id"])]
             self.assertTrue(any("× banca fixa R$10.000,00 = R$470,00" in note for note in notes))
             client._writer.fetch_bankroll_summary.assert_not_called()
+
+    def test_bookmaker_bankroll_overrides_fixed_bankroll(self) -> None:
+        cases = (
+            (MESSAGES[1], 47.0, "× banca Bet25 R$1.000,00 = R$47,00"),  # Bet25, 4,7%
+            (MESSAGES[0], 60.0, "× banca fixa R$10.000,00 = R$60,00"),  # Duelbits, 0,6%
+        )
+        for text, expected_stake, expected_note in cases:
+            with self.subTest(stake=expected_stake), tempfile.TemporaryDirectory() as tmp:
+                client, store = self._client(
+                    tmp,
+                    stake_bankroll=10000.0,
+                    stake_bankroll_by_bookmaker={"bet 25": 1000.0},
+                )
+                self._react(client, self._message(text))
+
+                job = store.get_job_by_message(self.SELENTY_GUILD, DEFAULT_SELENTY_CHANNEL_ID, 999)
+                self.assertEqual(json.loads(job["payload_json"])["stake"], expected_stake)
+                notes = client._dm_notes[int(job["source_bet_id"])]
+                self.assertTrue(any(expected_note.replace("Bet25", "bet 25") in note for note in notes), notes)
 
     def test_out_of_filter_signal_is_still_planilhado_with_warnings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
