@@ -329,6 +329,7 @@ class SelentySettingsTests(unittest.TestCase):
             "DISCORD_SELENTY_WEBHOOK_IDS",
             "DISCORD_SELENTY_TIPSTER_NAME",
             "DISCORD_SELENTY_GUILD_ID",
+            "DISCORD_STAKE_BANKROLL",
         ]
         clean = {key: value for key, value in os.environ.items() if key not in keys}
         clean.update(env)
@@ -340,6 +341,12 @@ class SelentySettingsTests(unittest.TestCase):
         self.assertEqual(settings.selenty_channel_id, DEFAULT_SELENTY_CHANNEL_ID)
         self.assertEqual(settings.selenty_webhook_ids, (DEFAULT_SELENTY_WEBHOOK_ID,))
         self.assertIsNone(settings.selenty_tipster_name)
+
+    def test_fixed_bankroll_defaults_to_ten_thousand(self) -> None:
+        self.assertEqual(self._load().stake_bankroll, 10000.0)
+        self.assertEqual(self._load(DISCORD_STAKE_BANKROLL="R$ 25.000,00").stake_bankroll, 25000.0)
+        self.assertEqual(self._load(DISCORD_STAKE_BANKROLL="10.000").stake_bankroll, 10000.0)
+        self.assertIsNone(self._load(DISCORD_STAKE_BANKROLL="atual").stake_bankroll)
 
     def test_can_be_disabled_or_opened_to_any_author(self) -> None:
         self.assertIsNone(self._load(DISCORD_SELENTY_CHANNEL_ID="off").selenty_channel_id)
@@ -497,6 +504,17 @@ class SelentyReactionFlowTests(unittest.TestCase):
             self.assertTrue(any("odd líquida 1,359 (bruta 1,43)" in note for note in notes))
             client.process_due_jobs_once.assert_awaited_once()
             client._send_admin_dm.assert_not_awaited()
+
+    def test_fixed_bankroll_is_used_instead_of_current_capital(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, store = self._client(tmp, stake_bankroll=10000.0)
+            self._react(client, self._message(MESSAGES[1]))  # 4,7% sugerida
+
+            job = store.get_job_by_message(self.SELENTY_GUILD, DEFAULT_SELENTY_CHANNEL_ID, 999)
+            self.assertEqual(json.loads(job["payload_json"])["stake"], 470.0)
+            notes = client._dm_notes[int(job["source_bet_id"])]
+            self.assertTrue(any("× banca fixa R$10.000,00 = R$470,00" in note for note in notes))
+            client._writer.fetch_bankroll_summary.assert_not_called()
 
     def test_out_of_filter_signal_is_still_planilhado_with_warnings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

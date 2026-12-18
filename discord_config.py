@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -56,11 +57,16 @@ class DiscordReactionSettings:
     selenty_fallback_stake_percent: float = 0.5
     # Teto do ¼ Kelly calculado pelo bot quando o sinal nao sugere stake.
     selenty_max_kelly_percent: float = 1.0
+    # Banca (R$) usada nas stakes em % (SelentyAPP e modo percentual).
+    # None = capital atual da banca no Bet-Analytix.
+    stake_bankroll: float | None = None
 
 
 # Canal e webhook dos sinais SelentyAPP, ativos por padrao em todos os perfis.
 DEFAULT_SELENTY_CHANNEL_ID = 1535375051170513049
 DEFAULT_SELENTY_WEBHOOK_ID = 1577301804142563369
+# Banca fixa padrao para stakes em % da banca.
+DEFAULT_STAKE_BANKROLL = 10000.0
 _DISABLED_VALUES = {"0", "off", "false", "nao", "não", "n", "no", "desligado", "disabled", "none"}
 _ANY_VALUES = {"*", "any", "qualquer", "todos"}
 
@@ -106,7 +112,30 @@ def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReac
         selenty_tipster_name=_get_optional_str("DISCORD_SELENTY_TIPSTER_NAME"),
         selenty_fallback_stake_percent=_get_float("DISCORD_SELENTY_FALLBACK_STAKE_PERCENT", 0.5),
         selenty_max_kelly_percent=_get_float("DISCORD_SELENTY_MAX_KELLY_PERCENT", 1.0),
+        stake_bankroll=_get_stake_bankroll("DISCORD_STAKE_BANKROLL", DEFAULT_STAKE_BANKROLL),
     )
+
+
+def _get_stake_bankroll(name: str, default: float) -> float | None:
+    """Banca fixa em R$; "atual"/"off"/"0" usa o capital atual do Bet-Analytix."""
+
+    value = _get_optional_str(name)
+    if value is None:
+        return default
+    if value.casefold() in _DISABLED_VALUES | {"atual", "capital", "dinamica", "dinâmica"}:
+        return None
+    cleaned = value.replace("R$", "").replace(" ", "").strip()
+    if "," in cleaned:
+        # Formato brasileiro: 10.000,00
+        cleaned = cleaned.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(?:\.\d{3})+", cleaned):
+        # "10.000" = dez mil (ponto de milhar), nao 10.
+        cleaned = cleaned.replace(".", "")
+    try:
+        parsed = float(cleaned)
+    except ValueError as exc:
+        raise RuntimeError(f"Variavel {name} precisa ser um valor em reais (ex.: 10000) ou 'atual'. Valor: {value}") from exc
+    return parsed if parsed > 0 else None
 
 
 def _get_switchable_id(name: str, default: int) -> int | None:

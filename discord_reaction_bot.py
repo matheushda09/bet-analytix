@@ -667,8 +667,11 @@ class DiscordSignalClient(discord.Client):
         return warnings
 
     async def _current_bankroll_capital(self) -> float | None:
-        """Capital atual da banca do usuario (cache de 10 min)."""
+        """Banca usada nas stakes em %: a fixa configurada ou o capital atual (cache de 10 min)."""
 
+        fixed = getattr(self._settings, "stake_bankroll", None)
+        if fixed:
+            return float(fixed)
         now = time.monotonic()
         if self._bankroll_capital_cache and now - self._bankroll_capital_cache[1] < 600:
             return self._bankroll_capital_cache[0]
@@ -1246,7 +1249,8 @@ class DiscordSignalClient(discord.Client):
             )
             return None
         stake = stake_from_percent(plan.percent, capital)
-        note = f"{plan.description} × banca {_format_brl(capital)} = {_format_brl(stake)}"
+        bankroll_kind = "fixa" if getattr(self._settings, "stake_bankroll", None) else "atual"
+        note = f"{plan.description} × banca {bankroll_kind} {_format_brl(capital)} = {_format_brl(stake)}"
         multiplier = float(self._settings.stake_multiplier or 1.0)
         if self._settings.stake_mode == STAKE_MODE_MULTIPLIER and multiplier > 0 and multiplier != 1.0:
             stake = round(stake * multiplier, 2)

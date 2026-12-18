@@ -97,7 +97,8 @@ confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
 
 - Vale para qualquer sinal do canal, inclusive `FORA DOS FILTROS`, `ENCERRADA`,
   `RETIRADA` e sem referencia; a DM avisa o status, EV negativo, jogo iniciado etc.
-- Stake em % da banca atual do Bet-Analytix: a "Stake sugerida (¼ Kelly)" do
+- Stake em % de uma banca fixa de R$10.000 (`DISCORD_STAKE_BANKROLL`; use
+  `atual` para o capital do Bet-Analytix): a "Stake sugerida (¼ Kelly)" do
   sinal; sem ela, ¼ Kelly calculado pelo bot (EV positivo, teto de 1%); senao
   0,5%.
 - Casas com comissao (ex.: Bet25 Zero Margin) sao planilhadas com a odd liquida.
