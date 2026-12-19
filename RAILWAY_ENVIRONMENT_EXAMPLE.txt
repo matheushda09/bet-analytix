@@ -59,6 +59,7 @@ THESPORTSDB_API_KEY=123
 # DISCORD_SELENTY_MAX_KELLY_PERCENT=1              # teto do ¼ Kelly calculado pelo bot
 # DISCORD_STAKE_BANKROLL=10000                     # banca fixa p/ stakes em %; "atual" = capital do Bet-Analytix
 # DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON={"Bet25": 1000}  # banca propria por casa ("{}" = nenhuma)
+# DISCORD_STAKE_LIMITS_JSON=[{"casa": "99play", "superodd": true, "odd_min": 1.5, "odd_max": 1.8, "limite": 50}]  # teto de stake ("[]" = nenhum)
 
 # Instância MAIN
 MAIN_SERVICE_TYPE=main

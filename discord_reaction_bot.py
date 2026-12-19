@@ -63,6 +63,7 @@ from discord_signal_policy import (
     filter_reasons,
     is_accumulator_event,
     is_probably_truncated_pick,
+    matching_stake_limit,
     normalize,
     selection_key,
 )
@@ -1270,6 +1271,15 @@ class DiscordSignalClient(discord.Client):
         if self._settings.stake_mode == STAKE_MODE_MULTIPLIER and multiplier > 0 and multiplier != 1.0:
             stake = round(stake * multiplier, 2)
             note += f" × {multiplier:g} = {_format_brl(stake)}"
+        limit_rule = matching_stake_limit(
+            tuple(getattr(self._settings, "stake_limits", ()) or ()),
+            (signal.bookmaker, signal.bookmaker_display),
+            signal.odd,
+            _is_superodd(signal),
+        )
+        if limit_rule is not None and stake > limit_rule.limit:
+            stake = round(limit_rule.limit, 2)
+            note += f" → limitada a {_format_brl(stake)} (limite da {limit_rule.describe()})"
         return StakeDecision(max(stake, 0.01), note)
 
     async def _notify_discord_success(
@@ -1872,6 +1882,12 @@ def _is_warning_status(status: str) -> bool:
 
     upper = normalize(status).upper()
     return any(fragment in upper for fragment in _WARNING_STATUS_FRAGMENTS)
+
+
+def _is_superodd(signal: SelentySignal) -> bool:
+    """Perfil "Superodds e promoções" ou odd com "sem turbo"."""
+
+    return signal.odd_without_boost is not None or "superodd" in normalize(signal.profile or "")
 
 
 def _bookmaker_key(name: str) -> str:

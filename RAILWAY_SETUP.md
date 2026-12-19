@@ -105,6 +105,8 @@ confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
   "Stake sugerida (¼ Kelly)" do
   sinal; sem ela, ¼ Kelly calculado pelo bot (EV positivo, teto de 1%); senao
   0,5%.
+- Teto de stake por casa/faixa de odd em `DISCORD_STAKE_LIMITS_JSON` (padrao:
+  superodd 99play com odd de 1,5 a 1,8 = no maximo R$50).
 - Casas com comissao (ex.: Bet25 Zero Margin) sao planilhadas com a odd liquida.
 - Observacao da aposta: odd justa, EV, stake sugerida e o bloco inteiro de
   "Odd justa por referencia" (alem de grau, status e avisos do sinal).

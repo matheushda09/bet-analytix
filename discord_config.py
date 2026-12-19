@@ -11,6 +11,8 @@ from typing import Any
 
 from dotenv import load_dotenv
 
+from discord_signal_policy import StakeLimitRule
+
 
 @dataclass(frozen=True)
 class DiscordReactionSettings:
@@ -63,6 +65,8 @@ class DiscordReactionSettings:
     # Banca propria por casa (R$), ex.: {"Bet25": 1000}. Casa fora da lista
     # usa `stake_bankroll`. Nomes comparados sem maiusculas/pontuacao.
     stake_bankroll_by_bookmaker: dict[str, float] = field(default_factory=dict)
+    # Limites maximos de stake por casa/faixa de odd (ex.: superodd 99play).
+    stake_limits: tuple[StakeLimitRule, ...] = ()
 
 
 # Canal e webhook dos sinais SelentyAPP, ativos por padrao em todos os perfis.
@@ -73,6 +77,10 @@ DEFAULT_SELENTY_TIPSTER_NAME = "Selenty"
 DEFAULT_STAKE_BANKROLL = 10000.0
 # Casas com banca propria (o resto usa DEFAULT_STAKE_BANKROLL).
 DEFAULT_STAKE_BANKROLL_BY_BOOKMAKER: dict[str, float] = {"Bet25": 1000.0}
+# Superodd da 99play com odd de 1,5 a 1,8 sempre tem limite de R$50.
+DEFAULT_STAKE_LIMITS: tuple[StakeLimitRule, ...] = (
+    StakeLimitRule(bookmaker="99play", limit=50.0, odd_min=1.5, odd_max=1.8, superodd_only=True),
+)
 _DISABLED_VALUES = {"0", "off", "false", "nao", "não", "n", "no", "desligado", "disabled", "none"}
 _ANY_VALUES = {"*", "any", "qualquer", "todos"}
 
@@ -123,7 +131,53 @@ def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReac
             "DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON",
             DEFAULT_STAKE_BANKROLL_BY_BOOKMAKER,
         ),
+        stake_limits=_get_stake_limits("DISCORD_STAKE_LIMITS_JSON", DEFAULT_STAKE_LIMITS),
     )
+
+
+def _get_stake_limits(name: str, default: tuple[StakeLimitRule, ...]) -> tuple[StakeLimitRule, ...]:
+    """JSON: [{"casa": "99play", "limite": 50, "odd_min": 1.5, "odd_max": 1.8, "superodd": true}].
+
+    Ausente = padrao; "[]" = sem limites.
+    """
+
+    raw = _get_optional_str(name)
+    if raw is None:
+        return default
+    try:
+        data: Any = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"{name} precisa ser JSON valido. Erro: {exc.msg}") from exc
+    if not isinstance(data, list):
+        raise RuntimeError(f"{name} precisa ser uma lista JSON de regras.")
+    rules: list[StakeLimitRule] = []
+    for item in data:
+        if not isinstance(item, dict):
+            raise RuntimeError(f"{name}: cada regra precisa ser um objeto JSON.")
+        bookmaker = str(item.get("casa") or item.get("bookmaker") or "").strip()
+        limit = _parse_bankroll_value(name, str(item.get("limite", item.get("limit", ""))))
+        if not bookmaker or not limit:
+            raise RuntimeError(f"{name}: cada regra precisa de 'casa' e 'limite' (> 0). Regra: {item}")
+
+        def optional_float(key: str) -> float | None:
+            value = item.get(key)
+            if value in (None, ""):
+                return None
+            try:
+                return float(str(value).replace(",", "."))
+            except ValueError as exc:
+                raise RuntimeError(f"{name}: '{key}' precisa ser numero. Regra: {item}") from exc
+
+        rules.append(
+            StakeLimitRule(
+                bookmaker=bookmaker,
+                limit=limit,
+                odd_min=optional_float("odd_min"),
+                odd_max=optional_float("odd_max"),
+                superodd_only=bool(item.get("superodd", False)),
+            )
+        )
+    return tuple(rules)
 
 
 def _get_bankroll_map(name: str, default: dict[str, float]) -> dict[str, float]:

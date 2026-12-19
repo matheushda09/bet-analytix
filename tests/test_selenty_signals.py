@@ -16,11 +16,13 @@ import discord
 
 from discord_config import (
     DEFAULT_SELENTY_CHANNEL_ID,
+    DEFAULT_STAKE_LIMITS,
     DEFAULT_SELENTY_WEBHOOK_ID,
     DiscordReactionSettings,
     load_discord_reaction_settings,
 )
 from discord_database import DiscordSignalStore
+from discord_signal_policy import StakeLimitRule, matching_stake_limit
 from ev_report import build_ev_stats
 from message_parser import ParsedTelegramTip
 from selenty_signal_parser import (
@@ -331,6 +333,7 @@ class SelentySettingsTests(unittest.TestCase):
             "DISCORD_SELENTY_GUILD_ID",
             "DISCORD_STAKE_BANKROLL",
             "DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON",
+            "DISCORD_STAKE_LIMITS_JSON",
         ]
         clean = {key: value for key, value in os.environ.items() if key not in keys}
         clean.update(env)
@@ -357,10 +360,39 @@ class SelentySettingsTests(unittest.TestCase):
         )
         self.assertEqual(self._load(DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON="{}").stake_bankroll_by_bookmaker, {})
 
+    def test_99play_superodd_limit_is_on_by_default(self) -> None:
+        self.assertEqual(
+            self._load().stake_limits,
+            (StakeLimitRule(bookmaker="99play", limit=50.0, odd_min=1.5, odd_max=1.8, superodd_only=True),),
+        )
+        custom = self._load(
+            DISCORD_STAKE_LIMITS_JSON='[{"casa": "Stake", "limite": "30", "odd_max": 2}]'
+        ).stake_limits
+        self.assertEqual(custom, (StakeLimitRule(bookmaker="Stake", limit=30.0, odd_max=2.0),))
+        self.assertEqual(self._load(DISCORD_STAKE_LIMITS_JSON="[]").stake_limits, ())
+
     def test_can_be_disabled_or_opened_to_any_author(self) -> None:
         self.assertIsNone(self._load(DISCORD_SELENTY_CHANNEL_ID="off").selenty_channel_id)
         self.assertEqual(self._load(DISCORD_SELENTY_WEBHOOK_IDS="*").selenty_webhook_ids, ())
         self.assertEqual(self._load(DISCORD_SELENTY_WEBHOOK_IDS="1, 2").selenty_webhook_ids, (1, 2))
+
+
+class StakeLimitRuleTests(unittest.TestCase):
+    def test_99play_superodd_between_1_5_and_1_8(self) -> None:
+        rules = DEFAULT_STAKE_LIMITS
+        for odd, superodd, bookmaker, expected in (
+            (1.50, True, "99play", 50.0),
+            (1.80, True, "99Play", 50.0),
+            (1.65, True, "99 play", 50.0),
+            (1.49, True, "99play", None),
+            (1.81, True, "99play", None),
+            (1.60, False, "99play", None),
+            (1.60, True, "Stake", None),
+        ):
+            with self.subTest(odd=odd, superodd=superodd, bookmaker=bookmaker):
+                rule = matching_stake_limit(rules, (bookmaker,), odd, superodd)
+                self.assertEqual(rule.limit if rule else None, expected)
+        self.assertEqual(rules[0].describe(), "superodd 99play, odd 1,5–1,8")
 
 
 class ResultSyncExclusionTests(unittest.TestCase):
@@ -543,6 +575,25 @@ class SelentyReactionFlowTests(unittest.TestCase):
                 self.assertEqual(json.loads(job["payload_json"])["stake"], expected_stake)
                 notes = client._dm_notes[int(job["source_bet_id"])]
                 self.assertTrue(any(expected_note.replace("Bet25", "bet 25") in note for note in notes), notes)
+
+    def test_99play_superodd_stake_is_capped_at_limit(self) -> None:
+        cases = (
+            (MESSAGES[54], 50.0, True),  # superodd 99play @1,50, ¼ Kelly 1% = R$100 -> R$50
+            (MESSAGES[45], 100.0, False),  # superodd 99play @2,15: fora da faixa, fica R$100
+            (MESSAGES[60], 100.0, False),  # 99play normal (nao superodd)
+        )
+        for text, expected_stake, capped in cases:
+            with self.subTest(stake=expected_stake, capped=capped), tempfile.TemporaryDirectory() as tmp:
+                client, store = self._client(tmp, stake_bankroll=10000.0, stake_limits=DEFAULT_STAKE_LIMITS)
+                self._react(client, self._message(text))
+
+                job = store.get_job_by_message(self.SELENTY_GUILD, DEFAULT_SELENTY_CHANNEL_ID, 999)
+                self.assertEqual(json.loads(job["payload_json"])["stake"], expected_stake)
+                notes = client._dm_notes[int(job["source_bet_id"])]
+                has_limit_note = any(
+                    "→ limitada a R$50,00 (limite da superodd 99play, odd 1,5–1,8)" in note for note in notes
+                )
+                self.assertEqual(has_limit_note, capped)
 
     def test_out_of_filter_signal_is_still_planilhado_with_warnings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

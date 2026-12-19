@@ -87,6 +87,51 @@ def compute_stake(
     return StakeDecision(round(signal_stake, 2))
 
 
+@dataclass(frozen=True)
+class StakeLimitRule:
+    """Limite maximo de stake (R$) de uma casa, opcionalmente por faixa de odd/superodd."""
+
+    bookmaker: str
+    limit: float
+    odd_min: float | None = None
+    odd_max: float | None = None
+    superodd_only: bool = False
+
+    def describe(self) -> str:
+        parts = [f"superodd {self.bookmaker}" if self.superodd_only else self.bookmaker]
+        if self.odd_min is not None and self.odd_max is not None:
+            parts.append(f"odd {_br_number(self.odd_min)}–{_br_number(self.odd_max)}")
+        elif self.odd_min is not None:
+            parts.append(f"odd a partir de {_br_number(self.odd_min)}")
+        elif self.odd_max is not None:
+            parts.append(f"odd até {_br_number(self.odd_max)}")
+        return ", ".join(parts)
+
+
+def matching_stake_limit(
+    rules: tuple[StakeLimitRule, ...] | list[StakeLimitRule],
+    bookmaker_names: tuple[str | None, ...] | list[str | None],
+    odd: float,
+    is_superodd: bool,
+) -> StakeLimitRule | None:
+    """Regra de limite que vale para a aposta (a menor, se varias baterem)."""
+
+    keys = {normalize(name).replace(" ", "") for name in bookmaker_names if name}
+    matches = [
+        rule
+        for rule in rules
+        if normalize(rule.bookmaker).replace(" ", "") in keys
+        and (is_superodd or not rule.superodd_only)
+        and (rule.odd_min is None or odd >= rule.odd_min - 1e-9)
+        and (rule.odd_max is None or odd <= rule.odd_max + 1e-9)
+    ]
+    return min(matches, key=lambda rule: rule.limit) if matches else None
+
+
+def _br_number(value: float) -> str:
+    return f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
 def is_accumulator_event(event: str | None) -> bool:
     """Multipla de jogos diferentes: 'A x B / C x D', 'Multipla' ou 'Varios'."""
 
