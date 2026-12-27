@@ -138,6 +138,30 @@ class WebhookSenderTests(unittest.TestCase):
         self.assertEqual(self.store.get_discord_message_id(ROUTE_CHAT, 10), 900)
         self.assertFalse(any(path.exists() for path in files))
 
+    def test_same_rate_limit_as_main_chat(self) -> None:
+        # TF_RATE_LIMIT_MESSAGES_PER_SECOND=2 e TF_RATE_LIMIT_BURST_SIZE=4 (padrao do chat principal).
+        settings = SimpleNamespace(
+            suppress_link_previews=True,
+            media_keep_after_send=False,
+            rate_limit_messages_per_second=2.0,
+            rate_limit_burst_size=4,
+        )
+        sender = DiscordWebhookSender(WebhookRoute("tf_webhook", ROUTE_CHAT, WEBHOOK_URL), settings, self.store, self.client)
+        waits: list[float] = []
+
+        async def fake_sleep(seconds: float) -> None:
+            waits.append(seconds)
+
+        with mock.patch("telegram_forwarder_webhook.time.monotonic", return_value=100.0), mock.patch(
+            "telegram_forwarder_webhook.asyncio.sleep", side_effect=fake_sleep
+        ):
+            sender._rate_limit_last_replenish = 100.0
+            for _ in range(6):
+                asyncio.run(sender._throttle())
+
+        # 4 envios na rajada; depois espera 1/2 s por envio.
+        self.assertEqual(waits, [0.5, 0.5])
+
     def test_empty_message_is_skipped(self) -> None:
         asyncio.run(self.sender.post_payload(_payload("   ")))
         self.webhook.send.assert_not_awaited()

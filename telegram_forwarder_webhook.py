@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,13 @@ class DiscordWebhookSender:
         self._channel_id: int | None = None
         self._guild_id: int | None = None
         self._lock = asyncio.Lock()
+        # Mesmo controle de ritmo do bot do chat principal (TF_RATE_LIMIT_*),
+        # com balde proprio para um chat nao atrasar o outro.
+        self._rate_limit_per_second = max(0.01, float(getattr(settings, "rate_limit_messages_per_second", 2.0)))
+        self._rate_limit_bucket_capacity = max(1, int(getattr(settings, "rate_limit_burst_size", 4)))
+        self._rate_limit_tokens = float(self._rate_limit_bucket_capacity)
+        self._rate_limit_last_replenish = time.monotonic()
+        self._rate_limit_lock = asyncio.Lock()
 
     @property
     def route(self) -> WebhookRoute:
@@ -57,6 +65,7 @@ class DiscordWebhookSender:
         """Publica uma mensagem (ou album) do chat de origem."""
 
         webhook = await self._get_webhook()
+        await self._throttle()
         text = self._compose_text(payload.text, payload.reply_to_discord_message_id, self._channel_id)
         message = await self._send(webhook, text, payload.media_files, payload)
         if message is None:
@@ -79,6 +88,7 @@ class DiscordWebhookSender:
         """Reflete a edicao do Telegram na mensagem do webhook."""
 
         webhook = await self._get_webhook()
+        await self._throttle()
         text = self._compose_text(new_text, reply_to_discord_message_id, self._channel_id)
         try:
             await webhook.edit_message(
@@ -110,6 +120,7 @@ class DiscordWebhookSender:
         """Publica um comentario na thread do sinal (criada pelo bot)."""
 
         webhook = await self._get_webhook()
+        await self._throttle()
         source_chat_id = self._route.source_chat_id
         parent_discord_id = self._store.get_discord_message_id(source_chat_id, telegram_channel_message_id)
         if parent_discord_id is None:
@@ -171,6 +182,25 @@ class DiscordWebhookSender:
                     logger.warning("Nao consegui ler os dados do webhook da rota %s: %s", self._route.name, exc)
                 self._webhook = webhook
         return self._webhook
+
+    async def _throttle(self) -> None:
+        """Token bucket igual ao `DiscordForwarderClient._throttle` do chat principal."""
+
+        async with self._rate_limit_lock:
+            now = time.monotonic()
+            elapsed = now - self._rate_limit_last_replenish
+            self._rate_limit_last_replenish = now
+            self._rate_limit_tokens = min(
+                self._rate_limit_bucket_capacity,
+                self._rate_limit_tokens + elapsed * self._rate_limit_per_second,
+            )
+            if self._rate_limit_tokens < 1.0:
+                wait_seconds = (1.0 - self._rate_limit_tokens) / self._rate_limit_per_second
+                logger.debug("Rate-limit (%s): aguardando %.3fs antes do proximo envio.", self._route.name, wait_seconds)
+                await asyncio.sleep(wait_seconds)
+                self._rate_limit_tokens = 0.0
+            else:
+                self._rate_limit_tokens -= 1.0
 
     def _compose_text(self, text: str, reply_to_discord_message_id: int | None, channel_id: int | None) -> str:
         prepared = text or ""
