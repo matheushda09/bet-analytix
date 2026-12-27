@@ -38,12 +38,22 @@ class TelegramForwarderClient:
         comment_queue: asyncio.Queue[DiscordPayload],
         discord_client: Any,
         store: TelegramForwarderStore,
+        webhook_senders: dict[int, Any] | None = None,
     ) -> None:
         self._settings = settings
         self._message_queue = message_queue
         self._comment_queue = comment_queue
         self._discord_client = discord_client
         self._store = store
+        # Rotas extras: chat de origem -> sender do webhook (usado nas edicoes).
+        self._webhook_senders = dict(webhook_senders or {})
+        routes = tuple(getattr(settings, "webhook_routes", ()) or ())
+        self._source_chat_ids = {settings.source_chat_id, *(route.source_chat_id for route in routes)}
+        self._comment_chat_ids = {
+            chat_id
+            for chat_id in (settings.source_comments_chat_id, *(route.comments_chat_id for route in routes))
+            if chat_id is not None
+        }
 
         # Usa StringSession se definido em variavel de ambiente; caso contrario, arquivo SQLite.
         self._media_dir = settings.media_download_dir
@@ -79,9 +89,10 @@ class TelegramForwarderClient:
         """Inicia o cliente e escuta mensagens."""
 
         logger.info(
-            "Iniciando cliente Telethon: session=%s source_chat_id=%s",
+            "Iniciando cliente Telethon: session=%s source_chat_id=%s rotas_extras=%s",
             self._settings.telegram_session_path,
             self._settings.source_chat_id,
+            sorted(self._webhook_senders) or "nenhuma",
         )
 
         await self._client.connect()
@@ -92,18 +103,17 @@ class TelegramForwarderClient:
         logger.info("Cliente Telethon conectado: user_id=%s", me.id if me else None)
 
         if not self._message_handler_registered:
-            chats = [self._settings.source_chat_id]
-            if self._settings.source_comments_chat_id is not None:
-                chats.append(self._settings.source_comments_chat_id)
+            chats = sorted(self._source_chat_ids | self._comment_chat_ids)
             self._client.add_event_handler(
                 self._on_new_message,
                 events.NewMessage(chats=chats),
             )
             self._client.add_event_handler(
                 self._on_message_edited,
-                events.MessageEdited(chats=self._settings.source_chat_id),
+                events.MessageEdited(chats=sorted(self._source_chat_ids)),
             )
             self._message_handler_registered = True
+            logger.info("Chats do Telegram monitorados: origem=%s comentarios=%s", sorted(self._source_chat_ids), sorted(self._comment_chat_ids))
 
         self._running = True
         await self._client.run_until_disconnected()
@@ -170,9 +180,9 @@ class TelegramForwarderClient:
         chat_id = message.chat_id
 
         try:
-            if chat_id == self._settings.source_chat_id:
+            if chat_id in self._source_chat_ids:
                 await self._handle_channel_message(message)
-            elif chat_id == self._settings.source_comments_chat_id:
+            elif chat_id in self._comment_chat_ids:
                 if self._settings.forward_comments:
                     await self._handle_comment_message(message)
                 else:
@@ -196,7 +206,7 @@ class TelegramForwarderClient:
             return
 
         chat_id = message.chat_id
-        if chat_id != self._settings.source_chat_id:
+        if chat_id not in self._source_chat_ids:
             return
 
         try:
@@ -229,8 +239,9 @@ class TelegramForwarderClient:
     async def _handle_edited_message(self, message) -> None:
         """Edita a mensagem correspondente no Discord."""
 
+        chat_id = int(message.chat_id)
         discord_message_id = self._discord_client.resolve_discord_message_id(
-            self._settings.source_chat_id,
+            chat_id,
             int(message.id),
         )
         if discord_message_id is None:
@@ -245,11 +256,25 @@ class TelegramForwarderClient:
             text = text[:1997] + "..."
 
         try:
-            await self._discord_client.edit_message(
-                discord_message_id=discord_message_id,
-                new_text=text,
-                telegram_message_id=int(message.id),
-            )
+            sender = self._webhook_senders.get(chat_id)
+            if sender is not None:
+                reply_to_id = getattr(message, "reply_to_msg_id", None)
+                await sender.edit_message(
+                    discord_message_id=discord_message_id,
+                    new_text=text,
+                    telegram_message_id=int(message.id),
+                    reply_to_discord_message_id=(
+                        self._discord_client.resolve_discord_message_id(chat_id, int(reply_to_id))
+                        if reply_to_id
+                        else None
+                    ),
+                )
+            else:
+                await self._discord_client.edit_message(
+                    discord_message_id=discord_message_id,
+                    new_text=text,
+                    telegram_message_id=int(message.id),
+                )
             logger.info(
                 "Mensagem editada refletida no Discord: telegram_id=%s discord_id=%s",
                 message.id,

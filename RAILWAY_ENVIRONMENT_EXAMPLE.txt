@@ -154,3 +154,11 @@ NOVO_COPYTRADE_AUTO_CREATE_TIPSTERS=true
 # Banca para stakes em % do canal SelentyAPP (padrao 10000 e Bet25 = 1000):
 # NOVO_DISCORD_STAKE_BANKROLL=10000
 # NOVO_DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON={"Bet25": 1000}
+
+# Encaminhamento extra do FORWARDER: outro chat do Telegram (mesma conta) para
+# um webhook do Discord, com a mesma logica do chat principal (midia, albuns,
+# edicoes, respostas com link e comentarios em thread). A URL do webhook e
+# secreta: so aqui no Railway. Para mais chats: FORWARDER_TF_WEBHOOK_2_*, _3_...
+# FORWARDER_TF_WEBHOOK_SOURCE_CHAT_ID=-100xxxxxxxxxx
+# FORWARDER_TF_WEBHOOK_URL=https://discord.com/api/webhooks/<id>/<token>
+# FORWARDER_TF_WEBHOOK_COMMENTS_CHAT_ID=     # opcional: grupo de comentarios do canal

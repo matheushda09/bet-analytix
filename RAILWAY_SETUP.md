@@ -127,3 +127,19 @@ confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
    aos dois canais.
 4. Ao ligar, se a banca nao abrir ou o canal SelentyAPP nao estiver visivel, o
    bot avisa o usuario por DM.
+
+## Encaminhamento de outro chat do Telegram por webhook
+
+O FORWARDER pode encaminhar chats extras para webhooks do Discord usando a
+mesma conta do Telegram (uma segunda instancia com a mesma sessao derrubaria a
+conexao). Variaveis `TF_WEBHOOK_SOURCE_CHAT_ID` e `TF_WEBHOOK_URL` (e
+`TF_WEBHOOK_2_*` ... `TF_WEBHOOK_9_*` para mais chats); `TF_WEBHOOK_COMMENTS_CHAT_ID`
+e opcional, para os comentarios do canal.
+
+- Mesma logica do chat principal: texto, midia e albuns, edicoes e comentarios.
+- Webhook nao faz "reply" nativo: a resposta leva uma linha com o link da
+  mensagem respondida.
+- Comentarios vao numa thread criada pelo bot do FORWARDER na mensagem do
+  webhook; se o bot nao tiver acesso ao canal, o comentario vai para o canal
+  com o link do sinal.
+- A conta do Telegram do FORWARDER precisa participar do chat de origem.

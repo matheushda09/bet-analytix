@@ -57,6 +57,15 @@ class TelegramForwarderStore:
 
                 CREATE INDEX IF NOT EXISTS idx_message_map_chat
                     ON telegram_discord_message_map(telegram_chat_id, telegram_message_id);
+
+                -- Threads das rotas de webhook: o ID da mensagem so e unico dentro do chat.
+                CREATE TABLE IF NOT EXISTS telegram_discord_route_thread_map (
+                    telegram_chat_id INTEGER NOT NULL,
+                    telegram_channel_message_id INTEGER NOT NULL,
+                    discord_thread_id INTEGER NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (telegram_chat_id, telegram_channel_message_id)
+                );
                 """
             )
             conn.commit()
@@ -142,7 +151,10 @@ class TelegramForwarderStore:
         self,
         discord_thread_id: int,
     ) -> int | None:
-        """Recupera o telegram_channel_message_id a partir do discord_thread_id."""
+        """Recupera o telegram_channel_message_id a partir do discord_thread_id.
+
+        Procura nas threads do chat principal e nas das rotas de webhook.
+        """
 
         with self._connect() as conn:
             row = conn.execute(
@@ -153,7 +165,55 @@ class TelegramForwarderStore:
                 """,
                 (discord_thread_id,),
             ).fetchone()
+            if row is None:
+                row = conn.execute(
+                    """
+                    SELECT telegram_channel_message_id
+                    FROM telegram_discord_route_thread_map
+                    WHERE discord_thread_id = ?
+                    """,
+                    (discord_thread_id,),
+                ).fetchone()
             return int(row["telegram_channel_message_id"]) if row else None
+
+    def save_route_thread_mapping(
+        self,
+        telegram_chat_id: int,
+        telegram_channel_message_id: int,
+        discord_thread_id: int,
+    ) -> None:
+        """Persiste a thread de comentarios de uma mensagem de rota de webhook."""
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO telegram_discord_route_thread_map
+                    (telegram_chat_id, telegram_channel_message_id, discord_thread_id)
+                VALUES (?, ?, ?)
+                ON CONFLICT(telegram_chat_id, telegram_channel_message_id)
+                DO UPDATE SET discord_thread_id=excluded.discord_thread_id
+                """,
+                (telegram_chat_id, telegram_channel_message_id, discord_thread_id),
+            )
+            conn.commit()
+
+    def get_route_thread_id(
+        self,
+        telegram_chat_id: int,
+        telegram_channel_message_id: int,
+    ) -> int | None:
+        """Thread de comentarios de uma mensagem de rota de webhook."""
+
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT discord_thread_id
+                FROM telegram_discord_route_thread_map
+                WHERE telegram_chat_id = ? AND telegram_channel_message_id = ?
+                """,
+                (telegram_chat_id, telegram_channel_message_id),
+            ).fetchone()
+            return int(row["discord_thread_id"]) if row else None
 
     def save_comment_mapping(
         self,

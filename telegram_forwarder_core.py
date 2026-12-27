@@ -14,6 +14,7 @@ from telegram_forwarder_models import DiscordPayload
 from telegram_forwarder_queue import ForwarderQueue
 from telegram_forwarder_store import TelegramForwarderStore
 from telegram_forwarder_telegram import TelegramForwarderClient
+from telegram_forwarder_webhook import DiscordWebhookSender
 
 
 logger = logging.getLogger(__name__)
@@ -41,12 +42,28 @@ class TelegramForwarderCore:
         )
 
         self._discord_client = DiscordForwarderClient(settings, self._store)
+        # Rotas extras (chat do Telegram -> webhook), indexadas pelo chat de origem
+        # e pelo grupo de comentarios.
+        self._webhook_senders: dict[int, DiscordWebhookSender] = {}
+        self._comment_senders: dict[int, DiscordWebhookSender] = {}
+        for route in getattr(settings, "webhook_routes", ()) or ():
+            sender = DiscordWebhookSender(route, settings, self._store, self._discord_client)
+            self._webhook_senders[route.source_chat_id] = sender
+            if route.comments_chat_id is not None:
+                self._comment_senders[route.comments_chat_id] = sender
+            logger.info(
+                "Rota extra %s: chat Telegram %s -> webhook (comentarios: %s).",
+                route.name,
+                route.source_chat_id,
+                route.comments_chat_id or "nao",
+            )
         self._telegram_client = TelegramForwarderClient(
             settings,
             self._message_queue,
             self._comment_queue,
             self._discord_client,
             self._store,
+            webhook_senders=self._webhook_senders,
         )
         self._tasks: list[asyncio.Task[Any]] = []
         self._shutdown_event = asyncio.Event()
@@ -201,10 +218,12 @@ class TelegramForwarderCore:
         """Tenta enviar payload ao Discord com retry exponencial."""
 
         enriched_payload = self._enrich_with_reply(payload)
+        sender = self._webhook_senders.get(payload.telegram_chat_id)
+        target = sender if sender is not None else self._discord_client
 
         for attempt in range(self._settings.retry_max_attempts):
             try:
-                await self._discord_client.post_payload(enriched_payload)
+                await target.post_payload(enriched_payload)
                 async with self._stats_lock:
                     self._messages_forwarded += 1
                 return
@@ -240,9 +259,13 @@ class TelegramForwarderCore:
                 self._comments_failed += 1
             return
 
+        sender = self._comment_senders.get(payload.telegram_chat_id)
+        source_chat_id = sender.route.source_chat_id if sender is not None else self._settings.source_chat_id
+        target = sender if sender is not None else self._discord_client
+
         # Se a mensagem principal ainda nao foi encaminhada, descarta para nao bloquear a fila.
         parent_discord_id = self._store.get_discord_message_id(
-            self._settings.source_chat_id,
+            source_chat_id,
             payload.telegram_channel_message_id,
         )
         if parent_discord_id is None:
@@ -257,7 +280,7 @@ class TelegramForwarderCore:
 
         for attempt in range(self._settings.retry_max_attempts):
             try:
-                await self._discord_client.post_comment(
+                await target.post_comment(
                     payload,
                     payload.telegram_channel_message_id,
                     reply_to_discord_message_id=payload.reply_to_discord_message_id,
