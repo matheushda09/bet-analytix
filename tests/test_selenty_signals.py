@@ -484,7 +484,7 @@ class WriterSportSynonymTests(unittest.TestCase):
 
         self.assertEqual(writer._resolve_sport_id("Hóquei no Gelo"), 17)
         self.assertEqual(writer._resolve_sport_id("Basquete"), 3)
-        self.assertEqual(writer._resolve_sport_id("Críquete"), 1)
+        self.assertEqual(writer._resolve_sport_id("Críquete"), 22)  # fora da lista: "Outro esporte"
 
 
 class SelentyReactionFlowTests(unittest.TestCase):

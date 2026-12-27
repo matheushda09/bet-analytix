@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import requests
 from rapidfuzz import fuzz, process
 
-from config import Settings
+from config import OTHER_SPORT_ID, Settings
 from message_parser import ParsedTelegramTip
 from models import build_tipster_map, to_int
 
@@ -34,28 +34,67 @@ COMPETITION_RETRY_SECONDS = float(os.getenv("COMPETITION_RETRY_SECONDS", "300"))
 COMPETITION_LOOKUP_DELAYS = (1.0, 2.0, 4.0)
 
 # Nomes equivalentes de esportes (ja normalizados: minusculas, sem acento e
-# sem espacos) -> grupo. Usado so quando o nome exato nao esta cadastrado.
+# sem espacos) -> grupo. Cada grupo inclui o nome do catalogo padrao
+# (config.DEFAULT_SPORT_NAMES), entao "Voleibol", "Volleyball" e "Vôlei"
+# caem todos no ID do Vôlei.
 _SPORT_SYNONYM_GROUPS: dict[str, tuple[str, ...]] = {
-    "hockey": ("hoqueinogelo", "hoqueidegelo", "hoquei", "hockey", "icehockey", "hockeynogelo", "nhl"),
-    "fieldhockey": ("hoqueinagrama", "fieldhockey"),
+    "soccer": ("futebol", "soccer", "futbol", "futebolde11"),
     "tennis": ("tenis", "tennis"),
-    "basketball": ("basquete", "basquetebol", "basketball", "basket", "nba"),
-    "volleyball": ("volei", "voleibol", "volleyball"),
+    "basketball": ("basquete", "basquetebol", "basketball", "basket", "nba", "nbb"),
+    "basketball3": ("basquete3x3", "basketball3x3", "basquetebol3x3", "3x3"),
+    "rugby": ("rugby", "rugbi", "rugbyunion", "rugbyxv"),
+    "rugbyleague": ("rugbyleague", "rugbyxiii"),
     "handball": ("handebol", "handball", "andebol"),
+    "volleyball": ("volei", "voleibol", "volleyball", "voleidequadra"),
+    "beachvolley": ("voleidepraia", "beachvolley", "beachvolleyball"),
+    "hockey": ("hoqueinogelo", "hoqueidegelo", "hoquei", "hockey", "icehockey", "hockeynogelo", "hockeysobregelo", "nhl", "khl"),
+    "fieldhockey": ("hoqueinagrama", "hoqueidegrama", "hoqueisobregrama", "fieldhockey"),
+    "americanfootball": ("futebolamericano", "americanfootball", "footballus", "nfl", "ncaaf"),
+    "canadianfootball": ("futebolcanadense", "canadianfootball", "cfl"),
+    "australianfootball": ("futebolaustraliano", "australianfootball", "aussierules", "afl"),
     "baseball": ("beisebol", "baseball", "mlb"),
-    "americanfootball": ("futebolamericano", "americanfootball", "nfl"),
-    "tabletennis": ("tenisdemesa", "tabletennis", "pingpong"),
-    "esports": ("esports", "esport", "esporteseletronicos", "egames"),
+    "boxing": ("boxe", "boxing", "boxeo", "pugilismo"),
     "mma": ("mma", "ufc", "artesmarciaismistas"),
-    "boxing": ("boxe", "boxing"),
-    "rugby": ("rugby", "rugbi", "rugbyunion", "rugbyleague"),
-    "cricket": ("criquete", "cricket"),
+    "badminton": ("badminton",),
+    "motorsport": ("automobilismo", "motorsport", "automoto", "motociclismo", "motogp", "nascar", "indycar"),
+    "formula1": ("formula1", "f1"),
     "golf": ("golfe", "golf"),
-    "snooker": ("sinuca", "snooker", "bilhar"),
-    "motorsport": ("automobilismo", "motorsport", "formula1"),
+    "darts": ("dardos", "darts", "dart"),
+    "snooker": ("sinuca", "snooker", "bilhar", "pool"),
     "cycling": ("ciclismo", "cycling"),
+    "tabletennis": ("tenisdemesa", "tabletennis", "pingpong"),
+    "athletics": ("atletismo", "athletics"),
+    "horseracing": ("turfe", "turf", "corridadecavalos", "horseracing"),
+    "esports": (
+        "esports", "esport", "esporteseletronicos", "egames", "egaming",
+        "counterstrike", "counterstrike2", "cs2", "csgo", "dota", "dota2",
+        "leagueoflegends", "lol", "valorant", "rainbowsix", "r6", "overwatch",
+        "rocketleague", "starcraft", "starcraft2", "kingofglory", "mobilelegends",
+        "efootball", "efutebol", "ebasketball", "ebasquete", "fifa", "eafc",
+    ),
+    "cricket": ("criquete", "cricket"),
+    "futsal": ("futsal", "futebolsalao", "futeboldesalao"),
+    "beachsoccer": ("futeboldeareia", "beachsoccer", "futebolareia"),
     "waterpolo": ("poloaquatico", "waterpolo"),
-    "darts": ("dardos", "darts"),
+    "lacrosse": ("lacrosse",),
+    "floorball": ("floorball",),
+    "bandy": ("bandy",),
+    "padel": ("padel",),
+    "squash": ("squash",),
+    "curling": ("curling",),
+    "netball": ("netball",),
+    "biathlon": ("biatlo", "biathlon"),
+    "alpineski": ("esquialpino", "alpineskiing", "ski", "esqui"),
+    "crosscountryski": ("esquicrosscountry", "crosscountryskiing"),
+    "swimming": ("natacao", "swimming"),
+    "judo": ("judo",),
+    "wrestling": ("lutalivre", "wrestling", "luta"),
+    "karate": ("karate",),
+    "taekwondo": ("taekwondo",),
+    "pickleball": ("pickleball",),
+    "kabaddi": ("kabaddi",),
+    "gaelicfootball": ("futebolgaelico", "gaelicfootball"),
+    "otherSport": ("outroesporte", "outros", "outro", "othersport", "other"),
 }
 _SPORT_SYNONYMS: dict[str, str] = {
     name: group for group, names in _SPORT_SYNONYM_GROUPS.items() for name in names
@@ -1082,10 +1121,11 @@ class BetAnalytixWriter:
                 if _SPORT_SYNONYMS.get(_normalize_text(configured_name)) == group:
                     return sport_id
         logger.warning(
-            "Esporte '%s' não mapeado no Bet-Analytix. Usando fallback Futebol (id=1).",
+            "Esporte '%s' não mapeado no Bet-Analytix. Usando 'Outro esporte' (id=%s).",
             sport_name,
+            OTHER_SPORT_ID,
         )
-        return 1
+        return OTHER_SPORT_ID
 
     def _resolve_legacy_destination_tipster_id(self) -> int:
         raise BetAnalytixWriterError("Metodo legado desativado; use o tipster vindo da mensagem.")
