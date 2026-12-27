@@ -152,6 +152,9 @@ class Settings:
     betano_browser_channel: str | None
     betano_browser_profile_dir: Path
     betano_browser_navigation_timeout_seconds: float
+    # False = COPYTRADE_BANKROLL_INTERNAL_ID ausente: o writer descobre o
+    # `id_bankroll` pela API da bankroll (GET /bankroll/{id}).
+    copytrade_bankroll_internal_id_configured: bool = True
 
 
 def load_settings(env_path: str | Path = ".env") -> Settings:
@@ -208,6 +211,7 @@ def load_settings(env_path: str | Path = ".env") -> Settings:
         copytrade_duplicate_check_max_pages=max(1, _get_int("COPYTRADE_DUPLICATE_CHECK_MAX_PAGES", 10)),
         copytrade_bankroll_id=_get_int("COPYTRADE_BANKROLL_ID", 1829516),
         copytrade_bankroll_internal_id=_get_int("COPYTRADE_BANKROLL_INTERNAL_ID", 3),
+        copytrade_bankroll_internal_id_configured=_get_optional_str("COPYTRADE_BANKROLL_INTERNAL_ID") is not None,
         copytrade_use_source_tipster=_get_bool("COPYTRADE_USE_SOURCE_TIPSTER", True),
         copytrade_auto_create_tipsters=_get_bool("COPYTRADE_AUTO_CREATE_TIPSTERS", True),
         copytrade_tipster_mapping=_load_string_map("COPYTRADE_TIPSTER_MAPPING_JSON"),

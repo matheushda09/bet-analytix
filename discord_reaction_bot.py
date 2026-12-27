@@ -265,6 +265,9 @@ class DiscordSignalClient(discord.Client):
             self._settings.channel_id,
             self._settings.destination_tipster_name,
         )
+        if not getattr(self, "_bankroll_access_checked", False):
+            self._bankroll_access_checked = True
+            asyncio.create_task(self._check_bankroll_access(), name="bankroll-access-check")
         selenty_channel_id = getattr(self._settings, "selenty_channel_id", None)
         if selenty_channel_id is None:
             logger.info("Canal SelentyAPP desligado (DISCORD_SELENTY_CHANNEL_ID=off).")
@@ -830,11 +833,25 @@ class DiscordSignalClient(discord.Client):
     def _reaction_source(self, guild_id: int, channel_id: int) -> str | None:
         """Canal PeixeEsperto, canal SelentyAPP ou None (nao monitorado)."""
 
-        if guild_id == self._settings.guild_id and channel_id == self._settings.channel_id:
+        if self._is_peixe_channel(channel_id, guild_id):
             return SOURCE_PEIXE
         if self._is_selenty_channel(channel_id, guild_id):
             return SOURCE_SELENTY
         return None
+
+    def _is_peixe_channel(self, channel_id: int, guild_id: int | None) -> bool:
+        """Canal PeixeEsperto; DISCORD_GUILD_ID e opcional (o ID do canal ja e unico)."""
+
+        try:
+            if self._settings.channel_id is None or int(channel_id) != int(self._settings.channel_id):
+                return False
+            return (
+                self._settings.guild_id is None
+                or guild_id is None
+                or int(guild_id) == int(self._settings.guild_id)
+            )
+        except (TypeError, ValueError):
+            return False
 
     def _is_selenty_channel(self, channel_id: int | str, guild_id: int | str | None = None) -> bool:
         selenty_channel_id = getattr(self._settings, "selenty_channel_id", None)
@@ -859,13 +876,29 @@ class DiscordSignalClient(discord.Client):
             channel_id = int(job["channel_id"])
         except (KeyError, IndexError, TypeError, ValueError):
             return SOURCE_PEIXE
-        if guild_id == self._settings.guild_id and channel_id == self._settings.channel_id:
+        if self._is_peixe_channel(channel_id, guild_id):
             return SOURCE_PEIXE
         return SOURCE_SELENTY if self._is_selenty_channel(channel_id, guild_id) else SOURCE_PEIXE
 
     def _selenty_tipster_name(self) -> str:
         custom = (getattr(self._settings, "selenty_tipster_name", None) or "").strip()
         return custom or self._settings.destination_tipster_name
+
+    async def _check_bankroll_access(self) -> None:
+        """Avisa uma vez se a banca do Bet-Analytix desta instancia nao abre."""
+
+        bankroll_id = getattr(self._base_settings, "copytrade_bankroll_id", None)
+        try:
+            await asyncio.to_thread(self._writer.fetch_bankroll_summary)
+            internal_id = await asyncio.to_thread(self._writer._bankroll_internal_id)
+            logger.info("Bankroll de destino acessivel: id=%s id_bankroll=%s", bankroll_id, internal_id)
+        except Exception as exc:
+            logger.warning("Sem acesso a bankroll de destino %s: %s", bankroll_id, exc)
+            await self._send_admin_dm(
+                f"⚠️ Não consegui acessar a banca {bankroll_id} no Bet-Analytix: {exc}\n"
+                "Confira COPYTRADE_BANKROLL_ID e o login (BET_ANALYTIX_EMAIL/PASSWORD) desta instância. "
+                "Enquanto isso, os 👍 não vão planilhar."
+            )
 
     async def _check_selenty_channel_access(self) -> None:
         """Avisa uma vez se esta conta nao enxerga o canal SelentyAPP."""

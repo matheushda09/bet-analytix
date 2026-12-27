@@ -132,3 +132,25 @@ TARIK_DISCORD_ALLOWED_BOOKMAKERS=
 TARIK_DISCORD_MIN_EV_PERCENT=
 # avisar (planilha e avisa na DM) | bloquear (nao planilha)
 TARIK_DISCORD_FILTER_MODE=avisar
+
+# Instância nova com bot oficial do Discord (ex.: NOVO). Acrescente o nome em
+# RAILWAY_INSTANCES. DISCORD_GUILD_ID é opcional e o ID interno da banca é
+# descoberto pela API; basta o ID da URL https://app.bet-analytix.com/bankroll/<ID>.
+# O token do bot só vai aqui no Railway, nunca no repositório.
+NOVO_SERVICE_TYPE=discord
+NOVO_DISCORD_REACTION_BOT_ENABLED=true
+NOVO_DISCORD_BOT_TOKEN=<PREENCHER>
+NOVO_DISCORD_CHANNEL_ID=<PREENCHER: canal PeixeEsperto>
+NOVO_DISCORD_ADMIN_USER_ID=<PREENCHER: usuario que reage>
+NOVO_DISCORD_BET_ANALYTIX_TIPSTER_NAME=PeixeEsperto
+NOVO_DISCORD_NOTIFY_ON_SUCCESS=false
+NOVO_DISCORD_NOTIFY_DM_ON_SUCCESS=true
+NOVO_COPYTRADE_BANKROLL_ID=<PREENCHER: ID da URL da banca>
+NOVO_COPYTRADE_USE_SOURCE_TIPSTER=true
+NOVO_COPYTRADE_AUTO_CREATE_TIPSTERS=true
+# Só se a banca for de outra conta do Bet-Analytix:
+# NOVO_BET_ANALYTIX_EMAIL=<PREENCHER>
+# NOVO_BET_ANALYTIX_PASSWORD=<PREENCHER>
+# Banca para stakes em % do canal SelentyAPP (padrao 10000 e Bet25 = 1000):
+# NOVO_DISCORD_STAKE_BANKROLL=10000
+# NOVO_DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON={"Bet25": 1000}

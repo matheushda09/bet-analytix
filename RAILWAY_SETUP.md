@@ -113,3 +113,17 @@ confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
 - A conta Discord de cada perfil precisa participar do servidor desse canal; se
   nao tiver acesso, o bot avisa por DM ao iniciar.
 - Variaveis opcionais `DISCORD_SELENTY_*` em `RAILWAY_ENVIRONMENT_EXAMPLE.txt`.
+
+## Adicionando um perfil novo
+
+1. Acrescente o nome em `RAILWAY_INSTANCES` (ex.: `...,NOVO`).
+2. Crie as variaveis `NOVO_*` do modelo no fim de `RAILWAY_ENVIRONMENT_EXAMPLE.txt`.
+   Obrigatorias: token do bot, canal PeixeEsperto, usuario que reage e o ID da
+   banca (o numero da URL `https://app.bet-analytix.com/bankroll/<ID>`).
+   `DISCORD_GUILD_ID` e `COPYTRADE_BANKROLL_INTERNAL_ID` sao opcionais: o bot
+   descobre o `id_bankroll` pela API.
+3. No Discord Developer Portal do bot: ligue **Message Content Intent** e
+   convide o bot para o servidor com acesso de leitura (ver canal e historico)
+   aos dois canais.
+4. Ao ligar, se a banca nao abrir ou o canal SelentyAPP nao estiver visivel, o
+   bot avisa o usuario por DM.

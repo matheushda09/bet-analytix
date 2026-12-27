@@ -176,7 +176,7 @@ class BetAnalytixWriter:
             return [{"id": existing_bet_id, "already_exists": True}]
 
         payload = {
-            "bankroll": self._settings.copytrade_bankroll_internal_id,
+            "bankroll": self._bankroll_internal_id(),
             "date": event_date,
             "time": event_time,
             "selections": [
@@ -263,7 +263,7 @@ class BetAnalytixWriter:
             return [{"id": existing_bet_id, "already_exists": True}]
 
         payload = {
-            "bankroll": self._settings.copytrade_bankroll_internal_id,
+            "bankroll": self._bankroll_internal_id(),
             "date": event_date,
             "time": event_time,
             "selections": [
@@ -469,7 +469,7 @@ class BetAnalytixWriter:
             raise BetAnalytixWriterError(f"Resposta inesperada ao buscar aposta {bet_id}: {raw_bet!r}")
         bankroll = to_int(raw_bet.get("bankroll"))
         expected_bankrolls = {
-            to_int(self._settings.copytrade_bankroll_internal_id),
+            to_int(self._bankroll_internal_id()),
             to_int(self._settings.copytrade_bankroll_id),
         } - {None}
         if bankroll is not None and expected_bankrolls and bankroll not in expected_bankrolls:
@@ -621,7 +621,7 @@ class BetAnalytixWriter:
 
         return {
             "id": bet_id,
-            "bankroll": to_int(raw_bet.get("bankroll")) or self._settings.copytrade_bankroll_internal_id,
+            "bankroll": to_int(raw_bet.get("bankroll")) or self._bankroll_internal_id(),
             "date": event_date,
             "time": event_time,
             "selections": [
@@ -749,6 +749,39 @@ class BetAnalytixWriter:
                 break
             page += 1
         return None
+
+    def _bankroll_internal_id(self) -> int:
+        """`id_bankroll` da bankroll de destino (vai no campo "bankroll" das apostas).
+
+        Configurado em COPYTRADE_BANKROLL_INTERNAL_ID ou, se ausente,
+        descoberto na API: GET /bankroll/{id publico} traz `id_bankroll` (o
+        mesmo campo que o app web usa ao criar apostas).
+        """
+
+        if getattr(self._settings, "copytrade_bankroll_internal_id_configured", True):
+            return int(self._settings.copytrade_bankroll_internal_id)
+        cached = getattr(self, "_bankroll_internal_id_cache", None)
+        if cached is not None:
+            return cached
+        self._ensure_authenticated()
+        bankroll = self._request_json(
+            "GET",
+            f"/bankroll/{self._settings.copytrade_bankroll_id}",
+            authenticated=True,
+        )
+        detected = to_int(bankroll.get("id_bankroll")) if isinstance(bankroll, dict) else None
+        if detected is None:
+            raise BetAnalytixWriterError(
+                f"Nao consegui descobrir o id_bankroll da bankroll {self._settings.copytrade_bankroll_id}; "
+                "configure COPYTRADE_BANKROLL_INTERNAL_ID."
+            )
+        logger.info(
+            "ID interno da bankroll %s descoberto pela API: id_bankroll=%s.",
+            self._settings.copytrade_bankroll_id,
+            detected,
+        )
+        self._bankroll_internal_id_cache = detected
+        return detected
 
     def fetch_bankroll_summary(self) -> dict[str, Any]:
         """Retorna os metadados e estatisticas da bankroll de destino.
@@ -1478,7 +1511,7 @@ class BetAnalytixWriter:
 
         return {
             "id": bet_id,
-            "bankroll": to_int(raw_bet.get("bankroll")) or self._settings.copytrade_bankroll_internal_id,
+            "bankroll": to_int(raw_bet.get("bankroll")) or self._bankroll_internal_id(),
             "date": event_date,
             "time": event_time,
             "selections": [
@@ -1538,7 +1571,7 @@ class BetAnalytixWriter:
 
         return {
             "id": bet_id,
-            "bankroll": to_int(raw_bet.get("bankroll")) or self._settings.copytrade_bankroll_internal_id,
+            "bankroll": to_int(raw_bet.get("bankroll")) or self._bankroll_internal_id(),
             "date": event_date,
             "time": event_time,
             "selections": [
