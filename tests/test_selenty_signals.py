@@ -41,6 +41,11 @@ RECEIVED = datetime(2026, 12, 18, 22, 0, tzinfo=timezone.utc)  # 19:00 BRT
 BRT = ZoneInfo("America/Sao_Paulo")
 
 
+KELLY_OPTION_MESSAGES = (
+    (Path(__file__).parent / "fixtures" / "selenty_signals_kelly_option.txt").read_text(encoding="utf-8").split("\n=====\n")
+)
+
+
 def parse(number: int, **kwargs):
     return parse_selenty_signal(MESSAGES[number - 1], received_at=RECEIVED, **kwargs)
 
@@ -185,6 +190,52 @@ class CommissionBoostAndIndicativeTests(unittest.TestCase):
         self.assertEqual(parse(17).pick, "Total e ambas equipes marcam: Mais de 2,5 e sim")
         self.assertIsNone(parse(17).market)
         self.assertEqual(parse(4).bookmaker, "Duelbits")  # linha "SelentyAPP — 6:37 PM" ignorada
+
+
+class KellyOptionAndCalibratedEdgeTests(unittest.TestCase):
+    """Formato com "opção ½ Kelly" na stake e o campo "📐 Edge calibrado"."""
+
+    def test_quarter_kelly_is_read_and_half_kelly_option_ignored(self) -> None:
+        expected = (
+            (None, 5.1),
+            (0.4, 2.1),
+            (0.8, 3.2),
+            (0.6, 2.5),
+            (0.9, 3.8),
+            (0.5, 2.1),
+        )
+        self.assertEqual(len(KELLY_OPTION_MESSAGES), len(expected))
+        for number, (text, (stake, edge)) in enumerate(zip(KELLY_OPTION_MESSAGES, expected), 1):
+            with self.subTest(message=number):
+                signal = parse_selenty_signal(text, received_at=RECEIVED)
+                self.assertEqual(signal.stake_percent, stake)
+                self.assertEqual(signal.edge_percent, edge)
+                self.assertEqual(signal.edge_label, "Edge calibrado")
+                plan = plan_stake_percent(signal)
+                if stake is not None:
+                    self.assertEqual((plan.percent, plan.origin), (stake, "sinal"))
+
+    def test_signal_ev_is_kept_and_edge_goes_to_the_note(self) -> None:
+        signal = parse_selenty_signal(KELLY_OPTION_MESSAGES[2], received_at=RECEIVED)
+
+        self.assertEqual(signal.ev_label, "EV líquido")
+        self.assertEqual(signal.ev_percent, 10.1)
+        self.assertEqual(
+            signal.note().splitlines()[:4],
+            [
+                "Odd justa: 1.78",
+                "EV líquido: +10,1% · bruto +15,9%",
+                "Edge calibrado: +3,2%",
+                "Stake sugerida (¼ Kelly): 0,8% da banca · opção ½ Kelly: 1,6%",
+            ],
+        )
+
+    def test_bot_kelly_uses_calibrated_edge_when_signal_has_no_stake(self) -> None:
+        plan = plan_stake_percent(parse_selenty_signal(KELLY_OPTION_MESSAGES[0], received_at=RECEIVED))
+
+        # edge calibrado +5,1% ÷ (6,47 − 1) ÷ 4 = 0,23% (com o EV mostrado daria 0,4%)
+        self.assertEqual((plan.percent, plan.origin), (0.2, "kelly"))
+        self.assertIn("edge calibrado +5,1%", plan.description)
 
 
 class FormatChangesTests(unittest.TestCase):
@@ -594,6 +645,23 @@ class SelentyReactionFlowTests(unittest.TestCase):
                     "→ limitada a R$50,00 (limite da superodd 99play, odd 1,5–1,8)" in note for note in notes
                 )
                 self.assertEqual(has_limit_note, capped)
+
+    def test_suggested_stake_with_half_kelly_option_is_not_replaced_by_bot_kelly(self) -> None:
+        # Caso real: 99play "0,8% da banca · opção ½ Kelly: 1,5%" planilhava R$100.
+        text = MESSAGES[0].replace("0,6% da banca", "0,8% da banca · opção ½ Kelly: 1,5%")
+        with tempfile.TemporaryDirectory() as tmp:
+            client, store = self._client(
+                tmp,
+                stake_bankroll=10000.0,
+                stake_bankroll_by_bookmaker={"Bet25": 1000.0},
+                stake_limits=DEFAULT_STAKE_LIMITS,
+            )
+            self._react(client, self._message(text))
+
+            job = store.get_job_by_message(self.SELENTY_GUILD, DEFAULT_SELENTY_CHANNEL_ID, 999)
+            self.assertEqual(json.loads(job["payload_json"])["stake"], 80.0)
+            notes = client._dm_notes[int(job["source_bet_id"])]
+            self.assertTrue(any("0,8% da banca (stake sugerida no sinal)" in note for note in notes), notes)
 
     def test_out_of_filter_signal_is_still_planilhado_with_warnings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -102,9 +102,9 @@ confirmacao, aceita ajuste de stake pela resposta e o ❌ para desplanilhar.
 - Stake em % de uma banca fixa de R$10.000 (`DISCORD_STAKE_BANKROLL`; use
   `atual` para o capital do Bet-Analytix), exceto casas com banca propria em
   `DISCORD_STAKE_BANKROLL_BY_BOOKMAKER_JSON` (padrao: Bet25 = R$1.000): a
-  "Stake sugerida (¼ Kelly)" do
-  sinal; sem ela, ¼ Kelly calculado pelo bot (EV positivo, teto de 1%); senao
-  0,5%.
+  "Stake sugerida (¼ Kelly)" do sinal (a "opção ½ Kelly" e ignorada); sem
+  ela, ¼ Kelly calculado pelo bot com o "Edge calibrado" do sinal (ou o EV,
+  se nao houver edge), teto de 1%; senao 0,5%.
 - Teto de stake por casa/faixa de odd em `DISCORD_STAKE_LIMITS_JSON` (padrao:
   superodd 99play com odd de 1,5 a 1,8 = no maximo R$50).
 - Casas com comissao (ex.: Bet25 Zero Margin) sao planilhadas com a odd liquida.

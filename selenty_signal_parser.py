@@ -113,12 +113,16 @@ _LABELS: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
     ("fair", re.compile(r"^(?:odds?\s+justas?|fair\s+odds?|justa)(?!\s+usada)" + _LABEL_END)),
+    (
+        "edge",
+        re.compile(r"^(?:edge|vantagem)(?:\s+(?:calibrad[oa]|historic[oa]|ajustad[oa]|real))?" + _LABEL_END),
+    ),
     ("odd", re.compile(r"^(?:odds?|cotac\w*|preco)" + _LABEL_END)),
     (
         "ev",
         re.compile(
             r"^(?:ev(?:\s+(?:estimado|liquido|bruto|esperado|calculado))?|valor\s+esperado|"
-            r"sinal\s+indicativo|edge|vantagem)"
+            r"sinal\s+indicativo)"
             + _LABEL_END
         ),
     ),
@@ -167,6 +171,9 @@ class SelentySignal:
     ev_percent: float | None
     ev_gross_percent: float | None
     indicative: bool
+    edge_label: str | None
+    edge_lines: tuple[str, ...]
+    edge_percent: float | None
     stake_label: str | None
     stake_lines: tuple[str, ...]
     stake_percent: float | None
@@ -235,6 +242,8 @@ class SelentySignal:
             lines.append(f"{self.ev_label}: {' · '.join(self.ev_lines) or '—'}")
         elif self.computed_ev_percent is not None:
             lines.append(f"EV calculado: {_format_percent(self.computed_ev_percent)}")
+        if self.edge_label:
+            lines.append(f"{self.edge_label}: {' · '.join(self.edge_lines) or '—'}")
         if self.stake_label:
             lines.append(f"{self.stake_label}: {' · '.join(self.stake_lines[:1]) or '—'}")
         if self.reference_lines:
@@ -296,9 +305,15 @@ def plan_stake_percent(
             f"{_format_number(signal.stake_percent)}% da banca (stake sugerida no sinal)",
         )
 
-    ev = signal.monetary_ev_percent
-    if ev is None and not signal.indicative and signal.ev_label is None:
-        ev = signal.computed_ev_percent
+    # Como o canal: o Kelly usa o edge calibrado/historico quando ele vem no
+    # sinal; sem ele, o EV monetario mostrado.
+    basis_label = "edge calibrado"
+    ev = signal.edge_percent
+    if ev is None:
+        basis_label = "EV"
+        ev = signal.monetary_ev_percent
+        if ev is None and not signal.indicative and signal.ev_label is None:
+            ev = signal.computed_ev_percent
     if ev is not None and ev > 0 and signal.odd > 1:
         kelly = ev / (signal.odd - 1) / 4
         percent = min(max_kelly_percent, max(0.1, round(kelly, 1)))
@@ -306,7 +321,7 @@ def plan_stake_percent(
             percent,
             "kelly",
             f"{_format_number(percent)}% da banca (¼ Kelly calculado pelo bot: "
-            f"EV {_format_percent(ev)} ÷ ({_format_number(signal.odd)} − 1) ÷ 4)",
+            f"{basis_label} {_format_percent(ev)} ÷ ({_format_number(signal.odd)} − 1) ÷ 4)",
         )
 
     return SelentyStakePlan(
@@ -380,7 +395,7 @@ def parse_selenty_signal(
         (
             i
             for i, line in enumerate(lines)
-            if _classify(line)[0] in {"odd", "fair", "ev", "stake", "reference"}
+            if _classify(line)[0] in {"odd", "fair", "ev", "edge", "stake", "reference"}
             and not _VERSUS_PATTERN.search(_event_core(line))
         ),
         None,
@@ -456,6 +471,7 @@ def parse_selenty_signal(
 
     fair_odd, fair_text = _parse_fair(sections.get("fair"))
     ev_label, ev_lines, ev_percent, ev_gross, indicative = _parse_ev(sections.get("ev"))
+    edge_label, edge_lines, edge_percent = _parse_edge(sections.get("edge"))
     stake_label, stake_lines, stake_percent = _parse_stake(sections.get("stake"))
     time_text, event_datetime, started, warnings = _parse_time(
         sections.get("time"), received_at, timezone_name
@@ -485,6 +501,9 @@ def parse_selenty_signal(
         ev_percent=ev_percent,
         ev_gross_percent=ev_gross,
         indicative=indicative,
+        edge_label=edge_label,
+        edge_lines=edge_lines,
+        edge_percent=edge_percent,
         stake_label=stake_label,
         stake_lines=stake_lines,
         stake_percent=stake_percent,
@@ -778,17 +797,33 @@ def _parse_ev(
     return label, lines, ev_percent, ev_gross, indicative
 
 
+def _parse_edge(section: _Section | None) -> tuple[str | None, tuple[str, ...], float | None]:
+    if section is None:
+        return None, (), None
+    lines = tuple(_clean_value(value) for value in section.values if _clean_value(value))
+    percent = next((value for value in (_percent_value(line) for line in lines) if value is not None), None)
+    return section.label or "Edge", lines, percent
+
+
 def _parse_stake(section: _Section | None) -> tuple[str | None, tuple[str, ...], float | None]:
+    """% da banca da stake sugerida (¼ Kelly).
+
+    Linha de valor: "0,8% da banca" ou "0,8% da banca · opção ½ Kelly: 1,6%"
+    (vale o primeiro %, o ¼ Kelly). A linha da formula ("EV estimado +3,4% ÷
+    (2,49 − 1) ÷ 4" ou "edge histórico +2,1% ... ÷ 4") e ignorada.
+    """
+
     if section is None:
         return None, (), None
     lines = tuple(_clean_value(value) for value in section.values if _clean_value(value))
     percent = None
     for line in lines:
         folded = _fold(line)
-        # Pula a linha da formula ("EV estimado +3,4% ÷ (2,49 − 1) ÷ 4").
-        if "\u00f7" in line or re.match(r"^ev\b", folded) or "kelly" in folded:
+        if "\u00f7" in line or re.match(r"^(?:ev|edge)\b", folded):
             continue
-        value = _percent_value(line)
+        # Opcoes alternativas ("opção ½ Kelly: 1,6%") ficam fora: vale o % antes delas.
+        main_part = re.split(r"\bop[cç][aã]o\b|\bopcao\b|\bou\b", line, maxsplit=1, flags=re.IGNORECASE)[0]
+        value = _percent_value(main_part)
         if value is not None:
             percent = value
             break

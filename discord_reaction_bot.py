@@ -1210,6 +1210,9 @@ class DiscordSignalClient(discord.Client):
 
         notes = [f"📡 Sinal {signal.source_name} ({signal.bookmaker_display})"]
         ev_text = f"{signal.ev_label} {signal.ev_lines[0]}" if signal.ev_label and signal.ev_lines else None
+        if signal.edge_label and signal.edge_lines:
+            edge_text = f"{signal.edge_label.lower()} {signal.edge_lines[0]}"
+            ev_text = f"{ev_text} · {edge_text}" if ev_text else edge_text
         if signal.fair_odd is not None:
             notes.append(f"⚖️ Odd justa {_format_decimal_br(signal.fair_odd)}" + (f" · {ev_text}" if ev_text else ""))
         else:
