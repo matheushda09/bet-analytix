@@ -67,12 +67,25 @@ class DiscordReactionSettings:
     stake_bankroll_by_bookmaker: dict[str, float] = field(default_factory=dict)
     # Limites maximos de stake por casa/faixa de odd (ex.: superodd 99play).
     stake_limits: tuple[StakeLimitRule, ...] = ()
+    # Canal de sinais do Lemos (Telegram -> webhook do redirecionador).
+    lemos_channel_id: int | None = None
+    lemos_guild_id: int | None = None
+    # Autores aceitos (webhook do redirecionador). Vazio = qualquer autor.
+    lemos_webhook_ids: tuple[int, ...] = ()
+    lemos_tipster_name: str = "Lemos"
+    # Valor de 1u: % da banca da stake (padrao 1%) ou R$ fixo, se definido.
+    lemos_unit_percent: float = 1.0
+    lemos_unit_brl: float | None = None
 
 
 # Canal e webhook dos sinais SelentyAPP, ativos por padrao em todos os perfis.
 DEFAULT_SELENTY_CHANNEL_ID = 1535375051170513049
 DEFAULT_SELENTY_WEBHOOK_ID = 1577301804142563369
 DEFAULT_SELENTY_TIPSTER_NAME = "Selenty"
+# Canal do Lemos no Discord e webhook do redirecionador que publica nele.
+DEFAULT_LEMOS_CHANNEL_ID = 1586881948532609054
+DEFAULT_LEMOS_WEBHOOK_ID = 1586883062158074056
+DEFAULT_LEMOS_TIPSTER_NAME = "Lemos"
 # Banca fixa padrao para stakes em % da banca.
 DEFAULT_STAKE_BANKROLL = 10000.0
 # Casas com banca propria (o resto usa DEFAULT_STAKE_BANKROLL).
@@ -132,6 +145,16 @@ def load_discord_reaction_settings(env_path: str | Path = ".env") -> DiscordReac
             DEFAULT_STAKE_BANKROLL_BY_BOOKMAKER,
         ),
         stake_limits=_get_stake_limits("DISCORD_STAKE_LIMITS_JSON", DEFAULT_STAKE_LIMITS),
+        lemos_channel_id=_get_switchable_id("DISCORD_LEMOS_CHANNEL_ID", DEFAULT_LEMOS_CHANNEL_ID),
+        lemos_guild_id=_get_optional_int("DISCORD_LEMOS_GUILD_ID"),
+        lemos_webhook_ids=_get_id_list("DISCORD_LEMOS_WEBHOOK_IDS", (DEFAULT_LEMOS_WEBHOOK_ID,)),
+        lemos_tipster_name=_get_str("DISCORD_LEMOS_TIPSTER_NAME", DEFAULT_LEMOS_TIPSTER_NAME),
+        lemos_unit_percent=_get_float("DISCORD_LEMOS_UNIT_PERCENT", 1.0),
+        lemos_unit_brl=(
+            _parse_bankroll_value("DISCORD_LEMOS_UNIT_BRL", _get_optional_str("DISCORD_LEMOS_UNIT_BRL") or "")
+            if _get_optional_str("DISCORD_LEMOS_UNIT_BRL")
+            else None
+        ),
     )
 
 

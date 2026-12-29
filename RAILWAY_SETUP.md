@@ -143,3 +143,22 @@ e opcional, para os comentarios do canal.
   webhook; se o bot nao tiver acesso ao canal, o comentario vai para o canal
   com o link do sinal.
 - A conta do Telegram do FORWARDER precisa participar do chat de origem.
+
+## Canal de sinais do Lemos
+
+Os perfis Discord tambem planilham, por 👍 (❤️ = multipla), os sinais do Lemos
+que o FORWARDER encaminha por webhook (canal `1586881948532609054`), no tipster
+**Lemos** (`DISCORD_LEMOS_*` para mudar).
+
+- Card completo (🏠 casa / jogo / ⏰ Aberto até [DD/MM] às HH:MM / 👤 ou 👥 /
+  selecao / 🎯 @odd | 💰 Nu / 🚧 Limite): planilha direto, com a hora do
+  "Aberto até" e a primeira casa listada; MÚLTIPLA vira multipla.
+- Sinal curto ("Harden +1.5 Cestas de 3 / 3u ou limite 50 / link"): a odd so
+  esta na foto, entao o bot pede a odd na DM e planilha quando voce responder
+  (ex.: `1.85`). Casa pelo dominio do link, esporte deduzido pelo texto.
+- Stake: unidades x valor da unidade (padrao 1u = 1% da banca da stake),
+  limitada pelo "Limite" do sinal (dolar convertido pela cotacao) e pelas
+  regras de `DISCORD_STAKE_LIMITS_JSON`.
+- 👍 numa resposta "Add +1u, totalizando 3u" ajusta a stake da aposta do sinal
+  respondido (se voce ja planilhou o original).
+- Conversa do canal e ignorada.

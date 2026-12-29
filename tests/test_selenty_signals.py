@@ -707,7 +707,7 @@ class SelentyReactionFlowTests(unittest.TestCase):
             base = SimpleNamespace()
             with mock.patch("discord_reaction_bot.replace", side_effect=lambda obj, **kw: kw):
                 writer_settings = _writer_settings_for_discord(base, client._settings)
-            self.assertEqual(writer_settings["target_tipster_names"], ("PeixeEsperto", "SelentyAPP"))
+            self.assertEqual(writer_settings["target_tipster_names"], ("PeixeEsperto", "SelentyAPP", "Lemos"))
 
 
 if __name__ == "__main__":

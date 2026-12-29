@@ -162,3 +162,12 @@ NOVO_COPYTRADE_AUTO_CREATE_TIPSTERS=true
 # FORWARDER_TF_WEBHOOK_SOURCE_CHAT_ID=-100xxxxxxxxxx
 # FORWARDER_TF_WEBHOOK_URL=https://discord.com/api/webhooks/<id>/<token>
 # FORWARDER_TF_WEBHOOK_COMMENTS_CHAT_ID=     # opcional: grupo de comentarios do canal
+
+# Canal de sinais do Lemos (Telegram -> webhook do FORWARDER). Ligado por
+# padrao em todas as instancias Discord: 👍 planilha no tipster "Lemos".
+# Tudo opcional (vale prefixar por perfil, ex.: JOAO_DISCORD_LEMOS_CHANNEL_ID=off).
+# DISCORD_LEMOS_CHANNEL_ID=1586881948532609054   # "off" desliga
+# DISCORD_LEMOS_WEBHOOK_IDS=1586883062158074056  # "*" aceita qualquer autor
+# DISCORD_LEMOS_TIPSTER_NAME=Lemos
+# DISCORD_LEMOS_UNIT_PERCENT=1                   # 1u = 1% da banca (DISCORD_STAKE_BANKROLL)
+# DISCORD_LEMOS_UNIT_BRL=                        # ou 1u = valor fixo em R$

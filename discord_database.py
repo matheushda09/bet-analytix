@@ -223,6 +223,20 @@ class DiscordSignalStore:
 
             connection.execute(
                 """
+                CREATE TABLE IF NOT EXISTS lemos_odd_prompts (
+                    dm_message_id INTEGER PRIMARY KEY,
+                    guild_id TEXT NOT NULL,
+                    channel_id TEXT NOT NULL,
+                    message_id INTEGER NOT NULL,
+                    reacting_user_id INTEGER NOT NULL,
+                    is_accumulator INTEGER NOT NULL DEFAULT 0,
+                    created_at_ts INTEGER NOT NULL,
+                    answered_at_ts INTEGER
+                )
+                """
+            )
+            connection.execute(
+                """
                 CREATE TABLE IF NOT EXISTS peixeesperto_sync_state (
                     message_id INTEGER PRIMARY KEY,
                     estado TEXT NOT NULL,
@@ -371,6 +385,51 @@ class DiscordSignalStore:
                     "UPDATE discord_signal_jobs SET payload_json = ? WHERE id = ?",
                     (json.dumps(payload, ensure_ascii=False), int(job_id)),
                 )
+
+    def record_lemos_odd_prompt(
+        self,
+        dm_message_id: int,
+        guild_id: str | int,
+        channel_id: str | int,
+        message_id: int,
+        reacting_user_id: int,
+        is_accumulator: bool,
+    ) -> None:
+        """Guarda a DM que pediu a odd de um sinal curto do Lemos."""
+
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT OR REPLACE INTO lemos_odd_prompts (
+                    dm_message_id, guild_id, channel_id, message_id,
+                    reacting_user_id, is_accumulator, created_at_ts, answered_at_ts
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+                """,
+                (
+                    int(dm_message_id),
+                    str(guild_id),
+                    str(channel_id),
+                    int(message_id),
+                    int(reacting_user_id),
+                    1 if is_accumulator else 0,
+                    int(time.time()),
+                ),
+            )
+
+    def get_lemos_odd_prompt(self, dm_message_id: int) -> sqlite3.Row | None:
+        with self._connect() as connection:
+            return connection.execute(
+                "SELECT * FROM lemos_odd_prompts WHERE dm_message_id = ?",
+                (int(dm_message_id),),
+            ).fetchone()
+
+    def mark_lemos_odd_prompt_answered(self, dm_message_id: int) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                "UPDATE lemos_odd_prompts SET answered_at_ts = ? WHERE dm_message_id = ?",
+                (int(time.time()), int(dm_message_id)),
+            )
 
     def list_done_jobs_since(self, since_ts: int) -> list[sqlite3.Row]:
         """Jobs planilhados desde `since_ts`, com estado/lucro conhecido (se houver)."""

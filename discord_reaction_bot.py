@@ -44,6 +44,16 @@ from userbot_signal_parser import (
 )
 from userbot_telegram_notifier import UserbotTelegramNotifier
 from userbot_signal_parser import ExternalBetSignal
+from lemos_signal_parser import (
+    SOURCE_NAME as LEMOS_SOURCE_NAME,
+    USD as LEMOS_USD,
+    LemosNotASignal,
+    LemosSignal,
+    LemosSignalParseError,
+    LemosStakeUpdate,
+    compute_lemos_stake,
+    parse_lemos_message,
+)
 from selenty_signal_parser import (
     SOURCE_NAME as SELENTY_SOURCE_NAME,
     SelentySignal,
@@ -105,6 +115,7 @@ CANCEL_EMOJI = "\u274C"
 # Origem do sinal reagido: canal do PeixeEsperto ou canal SelentyAPP (webhook).
 SOURCE_PEIXE = "peixeesperto"
 SOURCE_SELENTY = "selenty"
+SOURCE_LEMOS = "lemos"
 
 
 @dataclass
@@ -127,6 +138,7 @@ class _IncomingSignal:
     dm_notes: list[str] = field(default_factory=list)
     peixe: ExternalBetSignal | None = None
     selenty: SelentySignal | None = None
+    lemos: LemosSignal | None = None
 
 
 class DiscordSignalClient(discord.Client):
@@ -282,6 +294,21 @@ class DiscordSignalClient(discord.Client):
             if not self._selenty_access_checked:
                 self._selenty_access_checked = True
                 asyncio.create_task(self._check_selenty_channel_access(), name="selenty-access-check")
+        lemos_channel_id = getattr(self._settings, "lemos_channel_id", None)
+        if lemos_channel_id is not None and not getattr(self, "_lemos_access_checked", False):
+            self._lemos_access_checked = True
+            logger.info(
+                "Canal %s ON: channel_id=%s webhooks=%s tipster=%s unidade=%s",
+                LEMOS_SOURCE_NAME,
+                lemos_channel_id,
+                ",".join(str(item) for item in getattr(self._settings, "lemos_webhook_ids", ())) or "qualquer",
+                getattr(self._settings, "lemos_tipster_name", LEMOS_SOURCE_NAME),
+                self._lemos_unit_label(),
+            )
+            asyncio.create_task(
+                self._check_signal_channel_access(LEMOS_SOURCE_NAME, lemos_channel_id),
+                name="lemos-access-check",
+            )
 
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent) -> None:
         """Processa somente thumbs-up do usuario autorizado no canal monitorado."""
@@ -462,6 +489,10 @@ class DiscordSignalClient(discord.Client):
             if prompt is not None:
                 await self._handle_stake_reply(message, prompt)
                 return
+            odd_prompt = self._store.get_lemos_odd_prompt(int(reference_id))
+            if odd_prompt is not None:
+                await self._handle_lemos_odd_reply(message, odd_prompt)
+                return
 
         pending_jobs = self._store.get_jobs_awaiting_bookmaker(limit=1)
         if not pending_jobs:
@@ -632,7 +663,7 @@ class DiscordSignalClient(discord.Client):
         warnings: list[str] = []
         # Sinais SelentyAPP: horario e demais avisos ja vem das notas da reacao,
         # e o pick deles e longo por natureza (nao e corte).
-        if source != SOURCE_SELENTY:
+        if source not in {SOURCE_SELENTY, SOURCE_LEMOS}:
             signal = None
             if raw_message:
                 try:
@@ -837,7 +868,21 @@ class DiscordSignalClient(discord.Client):
             return SOURCE_PEIXE
         if self._is_selenty_channel(channel_id, guild_id):
             return SOURCE_SELENTY
+        if self._is_lemos_channel(channel_id, guild_id):
+            return SOURCE_LEMOS
         return None
+
+    def _is_lemos_channel(self, channel_id: int | str, guild_id: int | str | None = None) -> bool:
+        lemos_channel_id = getattr(self._settings, "lemos_channel_id", None)
+        if lemos_channel_id is None:
+            return False
+        try:
+            if int(channel_id) != int(lemos_channel_id):
+                return False
+            lemos_guild_id = getattr(self._settings, "lemos_guild_id", None)
+            return lemos_guild_id is None or guild_id is None or int(guild_id) == int(lemos_guild_id)
+        except (TypeError, ValueError):
+            return False
 
     def _is_peixe_channel(self, channel_id: int, guild_id: int | None) -> bool:
         """Canal PeixeEsperto; DISCORD_GUILD_ID e opcional (o ID do canal ja e unico)."""
@@ -878,7 +923,11 @@ class DiscordSignalClient(discord.Client):
             return SOURCE_PEIXE
         if self._is_peixe_channel(channel_id, guild_id):
             return SOURCE_PEIXE
-        return SOURCE_SELENTY if self._is_selenty_channel(channel_id, guild_id) else SOURCE_PEIXE
+        if self._is_selenty_channel(channel_id, guild_id):
+            return SOURCE_SELENTY
+        if self._is_lemos_channel(channel_id, guild_id):
+            return SOURCE_LEMOS
+        return SOURCE_PEIXE
 
     def _selenty_tipster_name(self) -> str:
         custom = (getattr(self._settings, "selenty_tipster_name", None) or "").strip()
@@ -903,7 +952,11 @@ class DiscordSignalClient(discord.Client):
     async def _check_selenty_channel_access(self) -> None:
         """Avisa uma vez se esta conta nao enxerga o canal SelentyAPP."""
 
-        channel_id = getattr(self._settings, "selenty_channel_id", None)
+        await self._check_signal_channel_access(SELENTY_SOURCE_NAME, getattr(self._settings, "selenty_channel_id", None))
+
+    async def _check_signal_channel_access(self, label: str, channel_id: int | None) -> None:
+        """Avisa uma vez se esta conta nao enxerga um canal de sinais extra."""
+
         if channel_id is None:
             return
         try:
@@ -911,14 +964,15 @@ class DiscordSignalClient(discord.Client):
             if channel is None:
                 channel = await self.fetch_channel(int(channel_id))
             logger.info(
-                "Canal SelentyAPP acessivel: channel_id=%s nome=%s",
+                "Canal %s acessivel: channel_id=%s nome=%s",
+                label,
                 channel_id,
                 getattr(channel, "name", "?"),
             )
         except Exception as exc:
-            logger.warning("Sem acesso ao canal SelentyAPP channel_id=%s: %s", channel_id, exc)
+            logger.warning("Sem acesso ao canal %s channel_id=%s: %s", label, channel_id, exc)
             await self._send_admin_dm(
-                f"⚠️ Não tenho acesso ao canal de sinais {SELENTY_SOURCE_NAME} (ID {channel_id}): {exc}\n"
+                f"⚠️ Não tenho acesso ao canal de sinais {label} (ID {channel_id}): {exc}\n"
                 "Confira se esta conta do Discord participa do servidor desse canal. "
                 "Enquanto isso, o 👍 nesse canal não planilha nada."
             )
@@ -931,6 +985,7 @@ class DiscordSignalClient(discord.Client):
         reacting_user_id: int,
         is_accumulator: bool = False,
         source: str = SOURCE_PEIXE,
+        odd_override: float | None = None,
     ) -> None:
         existing = self._store.get_job_by_message(guild_id, channel_id, message_id)
         if existing is not None:
@@ -950,7 +1005,22 @@ class DiscordSignalClient(discord.Client):
             return
 
         message = await channel.fetch_message(message_id)
-        if source == SOURCE_SELENTY:
+        if source == SOURCE_LEMOS:
+            parsed = await self._read_lemos_message(message, message_id)
+            if parsed is None:
+                return
+            if isinstance(parsed, LemosStakeUpdate):
+                await self._apply_lemos_stake_update(parsed, guild_id, message)
+                return
+            if odd_override is not None:
+                parsed = replace(parsed, odd=odd_override)
+            if parsed.odd is None:
+                await self._ask_lemos_odd(parsed, guild_id, channel_id, message, reacting_user_id, is_accumulator)
+                return
+            if parsed.is_accumulator:
+                is_accumulator = True
+            incoming = self._lemos_incoming(parsed, message, odd_from_dm=odd_override is not None)
+        elif source == SOURCE_SELENTY:
             incoming = await self._read_selenty_signal(message, message_id)
         else:
             incoming = self._read_peixe_signal(message, message_id)
@@ -982,7 +1052,12 @@ class DiscordSignalClient(discord.Client):
             return
         dm_notes.extend(f"⚠️ Filtro: {reason}" for reason in reasons)
 
-        if incoming.selenty is not None:
+        if incoming.lemos is not None:
+            stake_decision = await self._lemos_stake_decision(incoming.lemos)
+            if stake_decision is None:
+                return
+            dm_notes.insert(min(1, len(dm_notes)), f"💰 Stake: {stake_decision.note}.")
+        elif incoming.selenty is not None:
             stake_decision = await self._selenty_stake_decision(incoming.selenty)
             if stake_decision is None:
                 return
@@ -1317,6 +1392,249 @@ class DiscordSignalClient(discord.Client):
             stake = round(limit_rule.limit, 2)
             note += f" → limitada a {_format_brl(stake)} (limite da {limit_rule.describe()})"
         return StakeDecision(max(stake, 0.01), note)
+
+    # ------------------------------------------------------------------
+    # Canal do Lemos
+
+    async def _read_lemos_message(self, message: Any, message_id: int) -> LemosSignal | LemosStakeUpdate | None:
+        """Sinal, ajuste de stake ou None (conversa / outro autor)."""
+
+        allowed = {int(item) for item in (getattr(self._settings, "lemos_webhook_ids", ()) or ())}
+        authors = {
+            int(item)
+            for item in (getattr(message, "webhook_id", None), getattr(getattr(message, "author", None), "id", None))
+            if item is not None
+        }
+        if allowed and not (authors & allowed):
+            logger.info("Lemos ignorado: mensagem nao veio do webhook configurado. message_id=%s autores=%s", message_id, sorted(authors))
+            return None
+        text = message_text_from_parts(getattr(message, "content", None), getattr(message, "embeds", None) or ())
+        logger.info("Lemos mensagem recebida message_id=%s text=%r", message_id, text)
+        try:
+            return parse_lemos_message(text, received_at=_message_datetime(getattr(message, "created_at", None)))
+        except LemosNotASignal:
+            logger.info("Lemos ignorado: mensagem sem sinal (conversa). message_id=%s", message_id)
+            return None
+        except LemosSignalParseError as exc:
+            logger.info("Lemos ignorado: sinal fora do padrao. message_id=%s error=%s", message_id, exc)
+            jump_url = getattr(message, "jump_url", None)
+            await self._send_admin_dm(
+                f"⚠️ Não consegui ler este sinal do {LEMOS_SOURCE_NAME} ({exc}). Nada foi planilhado."
+                + (f"\n{jump_url}" if jump_url else "")
+            )
+            return None
+
+    def _lemos_incoming(self, signal: LemosSignal, message: Any, odd_from_dm: bool) -> _IncomingSignal:
+        if signal.closes_at is not None:
+            event_datetime = _as_local_naive(signal.closes_at, self._base_settings.timezone)
+        else:
+            # Sinal curto: sem horario no texto, vale a hora da mensagem.
+            event_datetime = _as_local_naive(_message_datetime(getattr(message, "created_at", None)), self._base_settings.timezone)
+        notes = [f"📡 Sinal {signal.source_name} ({' · '.join(signal.bookmakers)})"]
+        if odd_from_dm:
+            notes.append(f"🎯 Odd informada por você: {_format_decimal_br(signal.odd)}")
+        if signal.closes_at is not None:
+            when = _format_local_datetime(signal.closes_at, self._base_settings.timezone)
+            if event_started(signal.closes_at, self._base_settings.timezone):
+                notes.append(f"⏰ Atenção: o sinal já fechou ({when}).")
+            else:
+                notes.append(f"⏰ Aberto até {when}.")
+        if signal.kind == "curto":
+            notes.append("ℹ️ Sinal curto: o jogo e o horário não vêm no texto; planilhado com a hora da mensagem.")
+            if signal.sport_detected:
+                notes.append(f"🏅 Esporte deduzido pelo texto: {signal.sport}.")
+            else:
+                notes.append("❓ Esporte não identificado pelo texto; planilhado como Outro esporte.")
+        if signal.is_accumulator:
+            notes.append(f"👥 Múltipla: planilhada como múltipla (odd total {_format_decimal_br(signal.odd)}).")
+        if len(signal.bookmakers) > 1:
+            notes.append(f"🏠 Planilhado na {signal.bookmaker} (também em: {', '.join(signal.bookmakers[1:])}).")
+        return _IncomingSignal(
+            text=signal.raw_text,
+            bookmaker=signal.bookmaker,
+            source_bookmaker=" · ".join(signal.bookmakers),
+            event=signal.event,
+            sport=signal.sport,
+            league=None,
+            pick=signal.pick,
+            odd=float(signal.odd),
+            fair_odd=None,
+            event_datetime=event_datetime,
+            extra_note=signal.note(odd_from_dm=odd_from_dm),
+            source_tipster_name=signal.source_name,
+            tipster_name=self._lemos_tipster_name(),
+            dm_notes=notes,
+            lemos=signal,
+        )
+
+    def _lemos_tipster_name(self) -> str:
+        return (getattr(self._settings, "lemos_tipster_name", None) or LEMOS_SOURCE_NAME).strip()
+
+    def _lemos_unit_label(self) -> str:
+        fixed = getattr(self._settings, "lemos_unit_brl", None)
+        if fixed:
+            return f"1u = {_format_brl(fixed)}"
+        return f"1u = {getattr(self._settings, 'lemos_unit_percent', 1.0):g}% da banca"
+
+    async def _lemos_stake_decision(self, signal: LemosSignal) -> StakeDecision | None:
+        """Stake = unidades x valor da unidade, limitada pelo limite do sinal e pelas regras da casa."""
+
+        fixed_unit = getattr(self._settings, "lemos_unit_brl", None)
+        if fixed_unit:
+            unit_value = float(fixed_unit)
+            unit_label = "valor fixo da unidade"
+        else:
+            capital, bankroll_kind = await self._stake_bankroll_for(signal.bookmaker, *signal.bookmakers)
+            if capital is None:
+                await self._send_admin_dm(
+                    f"❌ Sinal {LEMOS_SOURCE_NAME} NÃO planilhado: não consegui ler a banca para calcular "
+                    f"{signal.units_text}.\nPick: {signal.pick}\nTire e coloque o 👍 de novo em alguns instantes."
+                )
+                return None
+            percent = float(getattr(self._settings, "lemos_unit_percent", 1.0))
+            unit_value = round(capital * percent / 100, 2)
+            unit_label = f"{percent:g}% da banca {bankroll_kind} {_format_brl(capital)}"
+        multiplier = float(self._settings.stake_multiplier or 1.0)
+        if self._settings.stake_mode == STAKE_MODE_MULTIPLIER and multiplier > 0 and multiplier != 1.0:
+            unit_value = round(unit_value * multiplier, 2)
+            unit_label += f" × {multiplier:g}"
+
+        limit_brl = None
+        limit_label = None
+        if signal.limit_amount is not None:
+            if signal.limit_currency == LEMOS_USD:
+                rate = await asyncio.to_thread(self._usd_brl_rate_provider.get_rate)
+                if rate:
+                    limit_brl = round(signal.limit_amount * rate, 2)
+                    limit_label = f"US$ {_format_decimal_br(signal.limit_amount)} × {rate:.2f}".replace(".", ",")
+                else:
+                    logger.warning("Sem cotacao USD/BRL; limite em dolar do sinal Lemos nao aplicado.")
+            else:
+                limit_brl = float(signal.limit_amount)
+        result = compute_lemos_stake(signal.units, unit_value, unit_label, limit_brl, limit_label)
+        stake, note = result.stake, result.note
+        rule = matching_stake_limit(
+            tuple(getattr(self._settings, "stake_limits", ()) or ()),
+            (signal.bookmaker, *signal.bookmakers),
+            float(signal.odd or 0),
+            False,
+        )
+        if rule is not None and stake > rule.limit:
+            stake = round(rule.limit, 2)
+            note += f" → limitada a {_format_brl(stake)} (limite da {rule.describe()})"
+        return StakeDecision(max(stake, 0.01), note)
+
+    async def _ask_lemos_odd(
+        self,
+        signal: LemosSignal,
+        guild_id: int,
+        channel_id: int,
+        message: Any,
+        reacting_user_id: int,
+        is_accumulator: bool,
+    ) -> None:
+        """Sinal curto sem odd no texto: pergunta a odd na DM e planilha quando responderem."""
+
+        limit = f" (limite {signal.limit_text()})" if signal.limit_amount is not None else ""
+        jump_url = getattr(message, "jump_url", None)
+        text = (
+            f"🎯 Sinal do {LEMOS_SOURCE_NAME} sem odd no texto (ela só aparece na foto):\n"
+            f"Pick: {signal.pick}\n"
+            f"Casa: {' · '.join(signal.bookmakers)}\n"
+            f"Stake: {signal.units_text}{limit}\n\n"
+            "💬 Responda a esta mensagem com a odd (ex.: 1.85) que eu planilho."
+            + (f"\n{jump_url}" if jump_url else "")
+        )
+        sent = await self._send_admin_dm_message(text)
+        if sent is None:
+            return
+        self._store.record_lemos_odd_prompt(
+            dm_message_id=int(sent.id),
+            guild_id=guild_id,
+            channel_id=channel_id,
+            message_id=int(message.id),
+            reacting_user_id=reacting_user_id,
+            is_accumulator=is_accumulator or signal.is_accumulator,
+        )
+        logger.info("Lemos: odd pedida na DM para message_id=%s (dm=%s).", message.id, sent.id)
+
+    async def _handle_lemos_odd_reply(self, message: discord.Message, prompt: sqlite3.Row) -> None:
+        if prompt["answered_at_ts"]:
+            await self._safe_dm_reply(message, "ℹ️ Esse sinal já recebeu a odd e foi enviado para planilhar.")
+            return
+        odd = _parse_reply_odd(message.content)
+        if odd is None:
+            await self._safe_dm_reply(message, "⚠️ Não entendi a odd. Responda só com o número, por exemplo: 1.85")
+            return
+        self._store.mark_lemos_odd_prompt_answered(int(prompt["dm_message_id"]))
+        await self._safe_dm_reply(message, f"✅ Odd {_format_decimal_br(odd)} recebida. Planilhando…")
+        await self._process_thumb_message(
+            int(prompt["guild_id"]),
+            int(prompt["channel_id"]),
+            int(prompt["message_id"]),
+            int(prompt["reacting_user_id"]),
+            bool(prompt["is_accumulator"]),
+            SOURCE_LEMOS,
+            odd_override=odd,
+        )
+
+    async def _apply_lemos_stake_update(self, update: LemosStakeUpdate, guild_id: int, message: Any) -> None:
+        """👍 em "Add +1u, totalizando 3u": ajusta a stake da aposta do sinal respondido."""
+
+        ref = update.reply_to
+        if ref is None:
+            return
+        job = self._store.get_job_by_message(ref.guild_id or guild_id, ref.channel_id, ref.message_id)
+        if job is None or str(job["status"]) != "done" or not job["bet_analytix_bet_id"]:
+            await self._send_admin_dm(
+                f"ℹ️ Ajuste de stake do {LEMOS_SOURCE_NAME} não aplicado: o sinal respondido ainda não foi "
+                "planilhado por você. Reaja 👍 no sinal original primeiro."
+                + (f"\n{getattr(message, 'jump_url', '')}" if getattr(message, "jump_url", None) else "")
+            )
+            return
+        try:
+            original = parse_lemos_message(str(job["raw_message"] or ""))
+        except LemosSignalParseError:
+            original = None
+        if not isinstance(original, LemosSignal):
+            await self._send_admin_dm(f"⚠️ Não consegui reler o sinal original para ajustar a stake (aposta {job['bet_analytix_bet_id']}).")
+            return
+        payload = json.loads(str(job["payload_json"]))
+        total_units = update.total_units
+        if total_units is None and update.added_units is not None:
+            total_units = original.units + update.added_units
+        if total_units is None:
+            return
+        adjusted = replace(
+            original,
+            units=float(total_units),
+            units_text=f"{_format_decimal_br(total_units)}u (ajuste do canal)",
+            odd=float(payload.get("odd") or original.odd or 0) or None,
+        )
+        decision = await self._lemos_stake_decision(adjusted)
+        if decision is None:
+            return
+        bet_id = int(job["bet_analytix_bet_id"])
+        try:
+            await asyncio.to_thread(self._writer.update_bet_stake, bet_id, decision.stake)
+        except Exception as exc:
+            logger.exception("Falha ao ajustar stake Lemos bet_id=%s.", bet_id)
+            await self._send_admin_dm(f"❌ Não consegui ajustar a stake da aposta {bet_id} no Bet-Analytix: {exc}")
+            return
+        logger.info("Lemos: stake ajustada bet_id=%s total=%su stake=%.2f", bet_id, total_units, decision.stake)
+        await self._send_admin_dm(
+            f"✅ Stake ajustada pelo {LEMOS_SOURCE_NAME} (ID {bet_id}): {original.pick}\n💰 {decision.note}."
+        )
+
+    async def _send_admin_dm_message(self, text: str) -> Any:
+        if self._settings.admin_user_id is None:
+            return None
+        try:
+            user = await self.fetch_user(self._settings.admin_user_id)
+            return await user.send(text)
+        except Exception:
+            logger.exception("Falha ao enviar DM ao admin.")
+            return None
 
     async def _notify_discord_success(
         self,
@@ -1777,7 +2095,7 @@ async def main_async(env_path: str | Path = ".env") -> None:
             notifier=notifier,
             excluded_channel_ids=tuple(
                 channel_id
-                for channel_id in (discord_settings.selenty_channel_id,)
+                for channel_id in (discord_settings.selenty_channel_id, discord_settings.lemos_channel_id)
                 if channel_id is not None and channel_id != discord_settings.channel_id
             ),
         )
@@ -1881,9 +2199,13 @@ def _writer_settings_for_discord(base_settings: Settings, discord_settings: Disc
 
     tipster_name = discord_settings.destination_tipster_name
     tipster_names = [tipster_name]
-    selenty_tipster = (getattr(discord_settings, "selenty_tipster_name", None) or "").strip()
-    if selenty_tipster and normalize(selenty_tipster) != normalize(tipster_name):
-        tipster_names.append(selenty_tipster)
+    for extra_name in (
+        getattr(discord_settings, "selenty_tipster_name", None),
+        getattr(discord_settings, "lemos_tipster_name", None),
+    ):
+        extra = (extra_name or "").strip()
+        if extra and all(normalize(extra) != normalize(name) for name in tipster_names):
+            tipster_names.append(extra)
     return replace(
         base_settings,
         target_tipster_name=tipster_name,
@@ -1924,6 +2246,21 @@ def _is_superodd(signal: SelentySignal) -> bool:
     """Perfil "Superodds e promoções" ou odd com "sem turbo"."""
 
     return signal.odd_without_boost is not None or "superodd" in normalize(signal.profile or "")
+
+
+def _parse_reply_odd(text: str | None) -> float | None:
+    """Odd respondida na DM: "1.85", "1,85", "@1.85", "odd 1.85"."""
+
+    import re as _re
+
+    match = _re.search(r"(\d+(?:[.,]\d+)?)", str(text or ""))
+    if not match:
+        return None
+    try:
+        odd = float(match.group(1).replace(",", "."))
+    except ValueError:
+        return None
+    return odd if 1.0 < odd < 1000 else None
 
 
 def _bookmaker_key(name: str) -> str:
